@@ -22,6 +22,8 @@ target_link_libraries(pulse_desktop_ipc PUBLIC advapi32 bcrypt)
 add_library(pulse_desktop_model STATIC
     host/model/layout_groups.cpp
     host/model/group_tabs.cpp
+    host/model/group_drop.cpp
+    host/model/layout_snapshot.cpp
     host/model/loose_icons.cpp
     host/model/tile_board.cpp
     host/model/tile_reorder.cpp
@@ -133,6 +135,7 @@ add_library(pulse_desktop_mount_gfx STATIC
     host/render/dock_genie.cpp
     host/overlays/desktop_overlays.cpp
     host/overlays/dock_stack_popup.cpp
+    host/overlays/dock_window_preview.cpp
     host/overlays/dock_system_panel.cpp
     host/overlays/desktop_menu_policy.cpp
     host/overlays/widget_icons.cpp
