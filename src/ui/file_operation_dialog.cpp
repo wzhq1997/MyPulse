@@ -4714,12 +4714,12 @@ void FileOperationWindow::Render() {
                 more = l10n::Get(l10n::StringId::OpMoreTasksPrefix) +
                     pulse::format::GroupedInt(other_tasks_.size() - rows) + l10n::Get(l10n::StringId::OpMoreTasksSuffix);
             if (strip_expanded_) more += (more.empty() ? L"" : L" · ") + l10n::Get(l10n::StringId::OpStripShowLess);
-            const auto line = TaskMoreLine();
+            const auto more_line = TaskMoreLine();
             const bool hot = hover_ == kHitTaskMore || pressed_ == kHitTaskMore;
-            if (hot) painter_.FillRoundedRect(Rect(s, line.left, line.top, line.right - line.left, line.bottom - line.top),
+            if (hot) painter_.FillRoundedRect(Rect(s, more_line.left, more_line.top, more_line.right - more_line.left, more_line.bottom - more_line.top),
                                               ScaleDip(s, 4.0f), WithAlpha(theme.text, dark_ ? 0.06f : 0.037f));
             DrawEllipsizedText(compositor_, label_format_.get(),
-                               Rect(s, kPadX + 26.0f, line.top + 1.0f, content_w - 26.0f, 16.0f), more, link);
+                               Rect(s, kPadX + 26.0f, more_line.top + 1.0f, content_w - 26.0f, 16.0f), more, link);
         }
     }
 

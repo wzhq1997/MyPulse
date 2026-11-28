@@ -1524,7 +1524,7 @@ struct GlobalSearchWindow::Impl {
         Changed();
     }
     void BuildScopes() {
-        const Scope selected = scope > 0 && scope < static_cast<int>(scopes.size())
+        const Scope previous = scope > 0 && scope < static_cast<int>(scopes.size())
             ? scopes[static_cast<size_t>(scope)] : Scope{};
         scopes.clear();
         scopes.push_back({ScopeKind::All, Text(StringId::GlobalSearchEverywhere), L"", L"\xE774"});
@@ -1554,11 +1554,11 @@ struct GlobalSearchWindow::Impl {
             scopes.push_back({ScopeKind::Network, LeafName(root.path), root.path, L"\xE8CE"});
         }
         scope = 0;
-        if (selected.kind == ScopeKind::Current && !current_folder.empty()) scope = 1;
-        else if (!selected.path.empty()) {
+        if (previous.kind == ScopeKind::Current && !current_folder.empty()) scope = 1;
+        else if (!previous.path.empty()) {
             for (size_t i = 1; i < scopes.size(); ++i) {
-                if (selected.known_id ? scopes[i].known_id == selected.known_id :
-                    scopes[i].kind == selected.kind && path::EqualInsensitive(scopes[i].path, selected.path)) {
+                if (previous.known_id ? scopes[i].known_id == previous.known_id :
+                    scopes[i].kind == previous.kind && path::EqualInsensitive(scopes[i].path, previous.path)) {
                     scope = static_cast<int>(i);
                     break;
                 }

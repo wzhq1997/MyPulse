@@ -551,7 +551,7 @@ bool MakeEpubDocument(const std::wstring& path, std::wstring& payload, uint32_t&
             : L"Chapter content could not be read (missing or damaged package entry).";
         // The chapter's name: its first TOC entry, else its <title>.
         std::wstring name;
-        if (const auto it = first_title.find(item.href); it != first_title.end()) name = it->second;
+        if (const auto toc_it = first_title.find(item.href); toc_it != first_title.end()) name = toc_it->second;
         const size_t section = section_titles.size();
         if (!reason.empty()) {
             incomplete = true;
