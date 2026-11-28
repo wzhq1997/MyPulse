@@ -1,0 +1,72 @@
+name: Installer (fork)
+
+# Fork-only packaging: build the x64 installer and hand it back as a zip, with
+# none of the release publishing the upstream workflow does. Kept in its own
+# file so syncing upstream never reopens a conflict here.
+on:
+  workflow_dispatch:
+  push:
+    branches: [oh-my-pulse]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fork-installer-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  installer:
+    runs-on: windows-2022
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Install l10n tools
+        run: pip install -r tools/l10n/requirements.txt
+
+      - name: Toolchain
+        shell: pwsh
+        run: |
+          cmake --version
+          ninja --version
+          python --version
+          Get-Content version.txt
+
+      # build_installer /x64only: configure + build the packaged targets, then
+      # scripts\pack_setup.bat writes dist\PulseSetup-<version>.exe.
+      - name: Build installer
+        shell: cmd
+        run: build_installer.bat /x64only
+
+      - name: Report installer
+        shell: pwsh
+        run: |
+          Get-ChildItem dist\PulseSetup-*.exe | ForEach-Object {
+            "{0}  {1:N0} bytes  sha256={2}" -f $_.Name, $_.Length,
+              (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pulse-installer
+          path: dist/PulseSetup-*.exe
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs
+          path: |
+            build/*.log
+            dist/
+          if-no-files-found: ignore
+          retention-days: 7
