@@ -727,9 +727,9 @@ bool HandleSettingsControl(AppState& s,const H& hit) {
             items.push_back(Item(1,I::IntegrationHandlerExplorer,value==0));
             items.push_back(Item(2,kind==0 ? I::IntegrationHandlerPulse : I::ExternalOpenWindow,value==1));
             if(kind!=0) items.push_back(Item(3,I::ExternalOpenTab,value==2));
-            if(kind==2) items.push_back(Item(4,I::OpenWindowActivate,value==3));
+            if(kind!=0) items.push_back(Item(4,I::OpenWindowActivate,value==3));
             const int command=Dropdown(s,hit.index,std::move(items));
-            if(command>=1 && command<=(kind==0 ? 2 : kind==2 ? 4 : 3)) {
+            if(command>=1 && command<=(kind==0 ? 2 : 4)) {
                 if(kind==0) { if(s.appPrefs.integration_folders!=(command==2)) s.settings.IntegrationAction(1); }
                 else if(kind==1) s.settings.OpenThisPc(command-1);
                 else s.settings.OpenWinE(command-1);

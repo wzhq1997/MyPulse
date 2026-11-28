@@ -51,7 +51,14 @@ inline bool IntegrationShowsTry(const WindowViewModel& vm) {
 }
 inline constexpr l10n::StringId kIntegrationCover[]={l10n::StringId::IntegrationFolders,
     l10n::StringId::ThisPc,l10n::StringId::SettingsWinE};
-inline constexpr int IntegrationChoiceCount(int row) { return row == 0 ? 2 : row == 2 ? 4 : 3; }
+inline constexpr int IntegrationChoiceCount(int row) { return row == 0 ? 2 : 4; }
+// Where a row's choice hit indices start (20 + base + column): the rows hold
+// different numbers of choices, so the bases are explicit and no two cells of
+// different rows can share an index.
+inline constexpr int IntegrationChoiceHitBase(int row) { return row == 0 ? 0 : row == 1 ? 2 : 6; }
+inline constexpr int IntegrationChoiceHit(int row, int column) {
+    return 20 + IntegrationChoiceHitBase(row) + column;
+}
 inline bool IntegrationCoverActive(const WindowViewModel& vm,int i) {
     return vm.settings_integration_enabled && (i==0 ? vm.settings_integration_folders_active
         : i==1 ? vm.settings_integration_this_pc_active : vm.settings_integration_win_e_active);
@@ -470,9 +477,9 @@ float LayoutSettingsGeneral(SettingsLayout& l, const WindowViewModel& vm, float 
     const I cover_desc[]={I::StartupFolderDesc,I::StartupThisPcDesc,I::StartupWinEDesc};
     for(int i=0;i<3;++i) {
         const int count=IntegrationChoiceCount(i);
-        const float choice_w=(i==0 ? 220.0f : i==2 ? 440.0f : 300.0f)*scale;
-        const bool stacked=right-left<(i==2 ? 760.0f : 640.0f)*scale;
-        const bool wrapped=i==2 && right-left-70*scale<choice_w;
+        const float choice_w=(i==0 ? 220.0f : 560.0f)*scale;
+        const bool stacked=right-left<(i==0 ? 640.0f : 760.0f)*scale;
+        const bool wrapped=count==4 && right-left-70*scale<choice_w;
         const int columns=wrapped ? 2 : count;
         const float choice_h=(wrapped ? 72.0f : 32.0f)*scale;
         const float text_right=stacked ? right-16*scale : right-16*scale-choice_w-16*scale;

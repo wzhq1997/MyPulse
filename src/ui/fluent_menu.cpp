@@ -134,8 +134,16 @@ bool SwatchStripHasGlyphs(const FluentMenuItem& it) {
     return false;
 }
 
+// Icon + text buttons (剪切 复制 删除 重命名): the strip carries captions, so its
+// cells are measured instead of following the bare-icon spacing.
+bool SwatchLabelledButtons(const FluentMenuItem& it) {
+    return !it.quick_swatches.empty() && !it.quick_swatches.front().label.empty() &&
+           !it.quick_swatches.front().glyph.empty();
+}
+
 bool HasLayoutTiles(const FluentMenuItem& it) {
-    return !it.quick_swatches.empty() && !it.quick_swatches.front().label.empty();
+    return !it.quick_swatches.empty() && !it.quick_swatches.front().label.empty() &&
+           it.quick_swatches.front().glyph.empty();
 }
 
 float SwatchSpacingDip(const FluentMenuItem& it) {
@@ -206,6 +214,15 @@ MenuTextMeasurements& MenuMeasurements(IDWriteFactory2* factory, float scale) {
     return cache;
 }
 
+// Cell width of a labelled strip, in pixels: 8dip padding, the icon, a 5dip
+// gap, the widest caption and 8dip padding again. A floor keeps two-character
+// labels from producing a cramped pill.
+float MeasuredSwatchCellPx(MenuTextMeasurements& measurements, const FluentMenuItem& it, float scale) {
+    float text = 0.0f;
+    for (const auto& s : it.quick_swatches) text = (std::max)(text, measurements.Width(s.label, true));
+    return (std::max)(56.0f * scale, 37.0f * scale + text);
+}
+
 } // namespace
 
 // ---------------------------------------------------------------------------
@@ -240,6 +257,7 @@ bool DisplayEqualItem(const FluentMenuItem& a, const FluentMenuItem& b) {
         a.separator_after != b.separator_after || a.tooltip != b.tooltip ||
         (a.trailing_command != 0) != (b.trailing_command != 0) ||
         a.children.size() != b.children.size() ||
+        a.swatches_inline != b.swatches_inline ||
         a.quick_swatches.size() != b.quick_swatches.size())
         return false;
     for (size_t i = 0; i < a.children.size(); ++i) {
@@ -334,8 +352,11 @@ void FluentMenuModel::Layout(IDWriteFactory2* dwrite, float scale, float min_wid
     inline_label_width_ = 0.0f;
     std::vector<float> row_w;
     row_w.reserve(items_.size());
+    shortcut_w_.assign(items_.size(), 0.0f);
+    swatch_cell_.assign(items_.size(), 0.0f);
     float content_w = 160.0f * scale_;
-    for (const auto& it : items_) {
+    for (size_t row_index = 0; row_index < items_.size(); ++row_index) {
+        const auto& it = items_[row_index];
         const float radio_col = it.radio_group ? 12.0f * scale_ : 0.0f;
         const float text_w = std::ceil(measurements.Width(it.text) + 2.0f * scale_);
         if (it.shortcut_inline && !it.shortcut.empty())
@@ -357,13 +378,21 @@ void FluentMenuModel::Layout(IDWriteFactory2* dwrite, float scale, float min_wid
             // the shortcut column; reserve the same here, or a short label
             // ("文件夹") makes the card too narrow and "Ctrl+Shift+N" ellipsizes.
             // The 8dip slack covers LumaText ink running past the DWrite advance.
-            w += (std::max)(shortcut_gap, 88.0f * scale_ - text_w) +
-                 measurements.Width(it.shortcut, true) + 8.0f * scale_;
+            shortcut_w_[row_index] = measurements.Width(it.shortcut, true) + 8.0f * scale_;
+            w += (std::max)(shortcut_gap, 88.0f * scale_ - text_w) + shortcut_w_[row_index];
         }
-        if (!it.quick_swatches.empty())
-            w = (std::max)(w, (32.0f + SwatchSpacingDip(it) *
-                               static_cast<float>(it.quick_swatches.size())) * scale_);
-        row_w.push_back(it.quick_swatches.empty() ? w : 0.0f);
+        if (!it.quick_swatches.empty()) {
+            const bool labelled = SwatchLabelledButtons(it);
+            const float cell = labelled ? MeasuredSwatchCellPx(measurements, it, scale_)
+                                        : SwatchSpacingDip(it) * scale_;
+            swatch_cell_[row_index] = cell;
+            const float spacing = cell + (labelled ? 4.0f * scale_ : 0.0f);
+            const float strip = spacing * static_cast<float>(it.quick_swatches.size() - 1);
+            if (it.swatches_inline) w += strip + 26.0f * scale_;   // dots + their hit radius
+            else if (labelled) w = (std::max)(w, 2.0f * inset + strip + cell);
+            else w = (std::max)(w, 32.0f * scale_ + spacing * static_cast<float>(it.quick_swatches.size()));
+        }
+        row_w.push_back(it.quick_swatches.empty() || it.swatches_inline ? w : 0.0f);
         content_w = (std::max)(content_w, w);
     }
     // Context menus stay compact; a long undo/file name ellipsizes instead of
@@ -396,6 +425,39 @@ void FluentMenuModel::Layout(IDWriteFactory2* dwrite, float scale, float min_wid
 
 const FluentMenuItem* FluentMenuModel::At(int i) const {
     return (i >= 0 && i < (int)items_.size()) ? &items_[i] : nullptr;
+}
+
+float FluentMenuModel::SwatchCellPx(int i) const {
+    return i >= 0 && i < static_cast<int>(swatch_cell_.size()) ? swatch_cell_[static_cast<size_t>(i)]
+                                                               : 0.0f;
+}
+
+float FluentMenuModel::SwatchSpacingPx(int i) const {
+    const FluentMenuItem* it = At(i);
+    if (!it || it->quick_swatches.empty()) return 0.0f;
+    const float cell = SwatchCellPx(i);
+    return cell + (SwatchLabelledButtons(*it) ? 4.0f * scale_ : 0.0f);
+}
+
+float FluentMenuModel::SwatchFirstX(int i) const {
+    const FluentMenuItem* it = At(i);
+    if (!it || it->quick_swatches.empty()) return 0.0f;
+    const float spacing = SwatchSpacingPx(i);
+    const float strip = spacing * static_cast<float>(it->quick_swatches.size() - 1);
+    if (!it->swatches_inline) {
+        // Labelled buttons are laid out as a block of equal cells: centre the
+        // whole block, then step half a cell to the first centre.
+        if (SwatchLabelledButtons(*it)) {
+            const float total = strip + SwatchCellPx(i);
+            return (static_cast<float>(width_) - total) * 0.5f + SwatchCellPx(i) * 0.5f;
+        }
+        return (static_cast<float>(width_) - strip) * 0.5f;
+    }
+    // Inline: end the strip before the shortcut caption, inside the row's own
+    // right padding, so the dots read as part of the row they belong to.
+    const float shortcut = i < (int)shortcut_w_.size() ? shortcut_w_[static_cast<size_t>(i)] : 0.0f;
+    const float right = static_cast<float>(width_) - 16.0f * scale_ - shortcut - 8.0f * scale_;
+    return (std::max)(0.0f, right - strip);
 }
 
 bool FluentMenuModel::Truncated(int i) const {
@@ -1270,7 +1332,8 @@ bool FluentMenu::RenderSurface(const FluentMenuModel& model, int hover_row, int 
         int plate_row = -1;
         if (glide && hover_row >= 0) {
             const FluentMenuItem* hv = model.At(hover_row);
-            if (hv && hv->enabled && !hv->heading && hv->quick_swatches.empty()) plate_row = hover_row;
+            if (hv && hv->enabled && !hv->heading &&
+                (hv->quick_swatches.empty() || hv->swatches_inline)) plate_row = hover_row;
         }
         {
             ::pulse::ui::motion::SpringRectMotion& pm = main ? plate_ : sub_->plate;
@@ -1335,7 +1398,8 @@ bool FluentMenu::RenderSurface(const FluentMenuModel& model, int hover_row, int 
             spec.state.enabled = it->enabled;
             // A quick-swatch strip owns its hover feedback per dot; treating it
             // as a regular menu row produces a misleading full-width highlight.
-            spec.state.hovered = (i == hover_row && !it->heading && it->quick_swatches.empty()) && !glide;
+            spec.state.hovered = (i == hover_row && !it->heading &&
+                                  (it->quick_swatches.empty() || it->swatches_inline)) && !glide;
             spec.separator_after = it->separator_after;
             spec.has_swatch = it->has_swatch;
             spec.checked = it->checked;
@@ -1373,17 +1437,33 @@ bool FluentMenu::RenderSurface(const FluentMenuModel& model, int hover_row, int 
                     glyph_top, right, glyph_top + 20.0f * scale_), theme.text_secondary);
             }
             if (!it->quick_swatches.empty()) {
-                const float spacing = SwatchSpacingDip(*it) * scale_;
-                const float strip_width = spacing * static_cast<float>(it->quick_swatches.size() - 1);
-                const float first = static_cast<float>(ShadowMargin()) +
-                    (static_cast<float>(cw) - strip_width) * 0.5f;
+                const float spacing = model.SwatchSpacingPx(i);
+                const float cell = model.SwatchCellPx(i);
+                const float first = static_cast<float>(ShadowMargin()) + model.SwatchFirstX(i);
                 const float center_y = (spec.bounds.top + spec.bounds.bottom) * 0.5f;
                 for (size_t swatch_index = 0; swatch_index < it->quick_swatches.size(); ++swatch_index) {
                     const auto& swatch = it->quick_swatches[swatch_index];
                     const float center_x = first + spacing * static_cast<float>(swatch_index);
                     const bool hovered = i == hover_row &&
                                          static_cast<int>(swatch_index) == hover_swatch;
-                    if (!swatch.label.empty()) {
+                    if (!swatch.label.empty() && !swatch.glyph.empty()) {
+                        // Icon + text button: one pill per action, laid out as a
+                        // single row (剪切 复制 删除 重命名) instead of four bare glyphs.
+                        const float pill_h = 26.0f * scale_;
+                        const D2D1_RECT_F pill = D2D1::RectF(center_x - cell * 0.5f, center_y - pill_h * 0.5f,
+                                                             center_x + cell * 0.5f, center_y + pill_h * 0.5f);
+                        if (hovered && it->enabled)
+                            painter_.FillRoundedRect(pill, 5.0f * scale_, theme.fill_hover);
+                        const D2D1_COLOR_F ink = it->enabled ? theme.text : theme.text_disabled;
+                        const float icon_l = pill.left + 8.0f * scale_;
+                        const float g = 8.0f * scale_;
+                        painter_.DrawGlyph(swatch.glyph,
+                            D2D1::RectF(icon_l, center_y - g, icon_l + 16.0f * scale_, center_y + g), ink);
+                        painter_.DrawText(swatch.label,
+                            D2D1::RectF(icon_l + 21.0f * scale_, center_y - 9.0f * scale_,
+                                        pill.right - 8.0f * scale_, center_y + 9.0f * scale_),
+                            compositor_->SmallFormat(), ink, fluent::HorizontalAlignment::Left);
+                    } else if (!swatch.label.empty()) {
                         const auto tile = D2D1::RectF(center_x - 43*scale_, center_y - 32*scale_, center_x + 43*scale_, center_y + 32*scale_);
                         if (hovered) {
                             painter_.FillRoundedRect(tile, 7*scale_, theme.fill_hover);
@@ -2148,11 +2228,10 @@ int FluentMenu::HitTestSwatch(int row, float client_x) const {
 int FluentMenu::HitTestSwatch(const FluentMenuModel& model, int row, float client_x) const {
     const FluentMenuItem* item = model.At(row);
     if (!item || !item->enabled || item->quick_swatches.empty()) return -1;
-    const float spacing = SwatchSpacingDip(*item) * scale_;
-    const float radius = SwatchHitRadiusDip(*item) * scale_;
-    const float strip_width = spacing * static_cast<float>(item->quick_swatches.size() - 1);
-    const float first = static_cast<float>(ShadowMargin()) +
-        (static_cast<float>(model.WidthPx()) - strip_width) * 0.5f;
+    const float spacing = model.SwatchSpacingPx(row);
+    const float radius = SwatchLabelledButtons(*item) ? model.SwatchCellPx(row) * 0.5f
+                                                      : SwatchHitRadiusDip(*item) * scale_;
+    const float first = static_cast<float>(ShadowMargin()) + model.SwatchFirstX(row);
     for (size_t i = 0; i < item->quick_swatches.size(); ++i) {
         const float center = first + spacing * static_cast<float>(i);
         if (std::abs(client_x - center) <= radius)

@@ -950,7 +950,7 @@ void SettingsController::NewWindowShows(int index) {
 }
 
 void SettingsController::OpenThisPc(int index) {
-    if (!prefs_ || index < 0 || index > 2) return;
+    if (!prefs_ || index < 0 || index > 3) return;
     if (index != 0) prefs_->open_this_pc = index - 1;
     if (prefs_->integration_this_pc != (index != 0)) IntegrationAction(3);
     else SaveAndApply(SettingsEffect::None);
@@ -1293,7 +1293,7 @@ void SettingsController::IntegrationAction(int index) {
     if(index>=20) {
         if(!prefs_->integration_enabled) return;
         if(index==20 || index==21) { if(prefs_->integration_folders!=(index==21)) IntegrationAction(1); }
-        else if(index>=23 && index<=25) OpenThisPc(index-23);
+        else if(index>=22 && index<=25) OpenThisPc(index-22);
         else if(index>=26 && index<=29) OpenWinE(index-26);
         return;
     }

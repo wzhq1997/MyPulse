@@ -87,17 +87,20 @@ std::vector<ui::FluentMenuItem> BuildItemMenu(bool can_undo, const std::wstring&
     std::vector<ui::FluentMenuItem> items;
     items.push_back(Item(CmdOpen, l10n::Get(l10n::StringId::Open).c_str(), kGlyphOpen));
 
-    // 剪切/复制/删除/重命名 live on their shortcuts; collapse them into one
-    // icon-button row (like the tag swatch strip) to make room for the
-    // Explorer verbs merged below.
+    // 剪切/复制/删除/重命名 share one row of icon + text buttons instead of four
+    // bare glyphs: the captions make the row readable and keep it one line.
     ui::FluentMenuItem strip;
     strip.command = CmdNone; // row itself does nothing; buttons carry commands
     strip.enabled = true;
     strip.quick_swatches = {
-        { CmdCut,    {}, false, false, kGlyphCut,    BuiltinMenuMnemonic(CmdCut) },
-        { CmdCopy,   {}, false, false, kGlyphCopy,   BuiltinMenuMnemonic(CmdCopy) },
-        { CmdDelete, {}, false, false, kGlyphDelete, BuiltinMenuMnemonic(CmdDelete) },
-        { CmdRename, {}, false, false, kGlyphRename, BuiltinMenuMnemonic(CmdRename) },
+        { CmdCut,    {}, false, false, kGlyphCut,    BuiltinMenuMnemonic(CmdCut),
+          l10n::Get(l10n::StringId::Cut) },
+        { CmdCopy,   {}, false, false, kGlyphCopy,   BuiltinMenuMnemonic(CmdCopy),
+          l10n::Get(l10n::StringId::Copy) },
+        { CmdDelete, {}, false, false, kGlyphDelete, BuiltinMenuMnemonic(CmdDelete),
+          l10n::Get(l10n::StringId::Delete) },
+        { CmdRename, {}, false, false, kGlyphRename, BuiltinMenuMnemonic(CmdRename),
+          l10n::Get(l10n::StringId::Rename) },
     };
     strip.separator_after = true;
     items.push_back(std::move(strip));

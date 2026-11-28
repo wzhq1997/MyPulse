@@ -70,6 +70,9 @@ struct FluentMenuItem {
     fluent::MenuPictogram pictogram = fluent::MenuPictogram::None;
     D2D1_COLOR_F swatch_color{};
     std::vector<FluentMenuSwatch> quick_swatches;
+    // Inline: the strip shares this row with its label, right-aligned before
+    // the shortcut, instead of taking a separate unnamed row.
+    bool swatches_inline = false;
     // Non-empty => the row is a one-level flyout header (software-owned
     // Explorer submenu). Hover/click/→ opens the flyout; the row itself never
     // returns a command. Children may not nest further.
@@ -143,6 +146,15 @@ public:
     int Count() const { return (int)items_.size(); }
     const std::vector<FluentMenuItem>& Items() const { return items_; }
     const FluentMenuItem* At(int i) const;
+    // Centre of row i's first quick swatch, in card coordinates. Drawing and
+    // hit testing both use it, so a dot is clicked where it is painted.
+    float SwatchFirstX(int i) const;
+    // One cell of row i's strip, in pixels, and the distance between two
+    // centres. A labelled row (icon + text, e.g. 剪切/复制/删除/重命名) sizes its
+    // cells from its widest label; dots and bare icon buttons keep the
+    // constant spacing they always had.
+    float SwatchCellPx(int i) const;
+    float SwatchSpacingPx(int i) const;
     // True when row i's label is wider than the menu and gets ellipsized.
     bool Truncated(int i) const;
     // Copy command ids from src when display text/structure matches. No layout.
@@ -175,6 +187,8 @@ private:
     int width_ = 0;
     int locked_width_ = 0;    // PatchInPlace: Layout keeps this width
     std::vector<unsigned char> truncated_;
+    std::vector<float> shortcut_w_;   // caption width per row (inline swatch anchor)
+    std::vector<float> swatch_cell_;  // one strip cell per row, in pixels
     int height_ = 0;
 };
 

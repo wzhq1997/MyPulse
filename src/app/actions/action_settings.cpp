@@ -106,7 +106,7 @@ const SetDef kSettingDefs[] = {
      {{{"startup", I::OpenWindowStartup, 0}, {"this_pc", I::OpenWindowThisPc, 1}, {"current", I::NewTabOpenCurrent, 2}}}},
     {"open_this_pc", I::SettingsThisPc, 11, kSetSys, -1, SET_GET(s.appPrefs.integration_this_pc ? s.appPrefs.open_this_pc + 1 : 0),
      +[](AppState& s, int i) { s.settings.OpenThisPc(i); },
-     {{{"explorer", I::IntegrationHandlerExplorer, 0}, {"new_window", I::ExternalOpenWindow, 1}, {"new_tab", I::ExternalOpenTab, 2}}}},
+     {{{"explorer", I::IntegrationHandlerExplorer, 0}, {"new_window", I::ExternalOpenWindow, 1}, {"new_tab", I::ExternalOpenTab, 2}, {"activate", I::OpenWindowActivate, 3}}}},
     {"open_win_e", I::SettingsWinE, 11, kSetSys, -1, SET_GET(s.appPrefs.integration_win_e ? s.appPrefs.open_win_e + 1 : 0),
      +[](AppState& s, int i) { s.settings.OpenWinE(i); },
      {{{"explorer", I::IntegrationHandlerExplorer, 0}, {"new_window", I::ExternalOpenWindow, 1}, {"new_tab", I::ExternalOpenTab, 2}, {"activate", I::OpenWindowActivate, 3}}}},

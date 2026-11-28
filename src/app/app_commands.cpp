@@ -2351,10 +2351,19 @@ std::vector<ui::FluentMenuItem> BuildFinderItemMenu(
         swatch.mixed = state == app::TagSelectionState::Mixed;
         quick_tags.quick_swatches.push_back(std::move(swatch));
     }
-    const auto picker = std::find_if(items.begin(), items.end(), [](const ui::FluentMenuItem& item) {
-        return item.command == app::CmdTags;
-    });
-    if (!quick_tags.quick_swatches.empty()) items.insert(picker, std::move(quick_tags));
+    // The favorites share the 标签… row, right-aligned before its shortcut: a
+    // separate unnamed row of dots between two commands read as a glitch.
+    if (!quick_tags.quick_swatches.empty()) {
+        const auto tags_row = std::find_if(items.begin(), items.end(), [](const ui::FluentMenuItem& item) {
+            return item.command == app::CmdTags;
+        });
+        if (tags_row != items.end()) {
+            tags_row->quick_swatches = std::move(quick_tags.quick_swatches);
+            tags_row->swatches_inline = true;
+        } else {
+            items.insert(items.end(), std::move(quick_tags));
+        }
+    }
     // Search results mix folders, so offer "reveal in containing folder"
     // right after 打开 (item menus only; pointless in a real folder view).
     const app::Tab* tab = ActiveTab(s);
