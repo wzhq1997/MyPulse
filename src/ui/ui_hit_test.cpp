@@ -454,7 +454,7 @@ HitTestResult MainRenderer::HitTest(const WindowViewModel& vm, const D2D1_RECT_F
                 }
 
                 if(vm.settings_integration_enabled) for(int i=0;i<3;++i) {
-                    for(int j=0;j<IntegrationChoiceCount(i);++j) if(ContainsPt(lay.integration_segments[i][j],x,y)) {r.region=HitTestResult::SettingsIntegration;r.index=20+i*3+j;return r;}
+                    for(int j=0;j<IntegrationChoiceCount(i);++j) if(ContainsPt(lay.integration_segments[i][j],x,y)) {r.region=HitTestResult::SettingsIntegration;r.index=IntegrationChoiceHit(i,j);return r;}
                 }
                 if(ContainsPt(lay.default_manager_row,x,y)) {r.region=HitTestResult::SettingsIntegration;r.index=0;return r;}
                 if(vm.settings_integration_enabled) {
@@ -1864,7 +1864,29 @@ HitTestResult MainRenderer::HitTest(const WindowViewModel& vm, const D2D1_RECT_F
             // badge), which counts as list blank space for blank double clicks.
             float titleEnd = paneRect.left + 8.0f * scale_;
             if (split_hdr) {
-                titleEnd = LayoutSplitPaneHeader(paneVm, paneRect, hdr_title_right, pane_header_height_, focused, scale_, compositor_).title_end;
+                const SplitPaneHeaderLayout hdr = LayoutSplitPaneHeader(paneVm, paneRect, hdr_title_right,
+                    pane_header_height_, focused, scale_, compositor_);
+                titleEnd = hdr.title_rect.left;
+                // The path steps share the layout with the drawing, so the hit
+                // rect is exactly the painted one. The folder's own step has no
+                // path: it is where the pane already is, never a target.
+                const bool multi_pane =
+                    !embedded_ && vm.pane_slots.size() > 1 && vm.layout_controls.zoom_index < 0;
+                const auto crumbs = LayoutSplitPaneBreadcrumb(
+                    paneVm, hdr, scale_, focused || !multi_pane, compositor_);
+                for (size_t ci = 0; ci < crumbs.size(); ++ci) {
+                    if (crumbs[ci].text.empty()) continue;
+                    titleEnd = std::max(titleEnd, crumbs[ci].rc.right);
+                    if (crumbs[ci].path.empty() || !ContainsPt(crumbs[ci].rc, x, y)) continue;
+                    out.region = HitTestResult::PaneHeaderCrumb;
+                    out.path = crumbs[ci].path;
+                    out.pane_index = paneIndex;
+                    out.index = static_cast<int>(ci);
+                    out.control_bounds = crumbs[ci].rc;
+                    return out;
+                }
+                if (hdr.stamp_rect.right > hdr.stamp_rect.left)
+                    titleEnd = std::max(titleEnd, hdr.stamp_rect.right);
             } else {
                 const float textLeft = paneRect.left + 8.0f * scale_;
                 const float textRight = std::max(textLeft, detailsRc.left - 8.0f * scale_);

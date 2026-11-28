@@ -3862,6 +3862,12 @@ static LRESULT DispatchLButtonDown(AppState* s, HWND hwnd, UINT msg, WPARAM wPar
         if (hit.pane_index >= 0) {
             if (app::Pane* p = PaneAtSlot(*s, hit.pane_index)) FocusPane(*s, p);
         }
+        // A split-pane header path step navigates the pane it belongs to (the
+        // focus already moved there above).
+        if (hit.region == ui::HitTestResult::PaneHeaderCrumb && !hit.path.empty()) {
+            NavigateTo(*s, hit.path);
+            return 0;
+        }
         if (hit.region == ui::HitTestResult::SidebarWorkspaceAction) {
             const int index = WorkspaceIndexFromPath(hit.path);
             if (hit.sub_index == 0) OpenWorkspaceNewTab(*s, index);

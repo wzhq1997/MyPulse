@@ -1841,6 +1841,7 @@ struct HitTestResult {
         ChangeMore,
         Pane,
         PaneHeader,               // split-pane title strip (path + nav/view)
+        PaneHeaderCrumb,          // split-pane header path step: path = its folder
         SidebarHeader,
         SidebarHeaderAction,
         SidebarItem,

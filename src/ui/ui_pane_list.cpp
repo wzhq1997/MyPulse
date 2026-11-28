@@ -424,7 +424,9 @@ D2D1_RECT_F MainRenderer::PaneZoomChipRect(const PaneViewModel& pane, const D2D1
     float titleRight = bounds.left + 68.0f * scale_;
     if (compositor_) {
         if (!embedded_) {
-            titleRight = LayoutSplitPaneHeader(pane, bounds, limit, pane_header_height_, true, scale_, compositor_).title_end + 8.0f * scale_;
+            // The split header is the folder path now, so the chip keeps the
+            // right end instead of following a title that no longer exists.
+            titleRight = limit;
         } else {
             const float titleWidth = MeasureTextWidth(compositor_->DwriteFactory(),compositor_->HeaderFormat(),pane.header_text);
             titleRight = bounds.left + 16.0f * scale_ + titleWidth;
@@ -3853,22 +3855,44 @@ void MainRenderer::DrawSinglePane(const WindowViewModel& vm, const PaneViewModel
             const SplitPaneHeaderLayout hdr = LayoutSplitPaneHeader(
                 pane, bounds, textRight, pane_header_height_, focused || !multi_pane, scale_, compositor_);
             DrawSplitHeaderFolderIcon(hdr.icon, focus_t, pane_theme);
-            if (!hdr.prefix.empty()) {
-                IDWriteTextFormat* pre_fmt = compositor_->FileNameFormat()
-                    ? compositor_->FileNameFormat() : compositor_->SmallFormat();
-                MakeBrush(dc, theme.text_disabled, brTextSecondary_);
-                DrawTextEndEllipsis(compositor_, pre_fmt, brTextSecondary_.get(), hdr.prefix,
-                                    hdr.prefix_rect.left, hdr.prefix_rect.top,
-                                    hdr.prefix_rect.right - hdr.prefix_rect.left, pane_header_height_);
-            }
             const bool strong_title = focused || !multi_pane;
             IDWriteTextFormat* title_fmt = strong_title
                 ? (compositor_->TabActiveFormat() ? compositor_->TabActiveFormat() : compositor_->HeaderFormat())
                 : (compositor_->TabFormat() ? compositor_->TabFormat() : compositor_->TextFormat());
-            MakeBrush(dc, lerp_rgba(theme.text_secondary, theme.text, focus_t), brText_);
-            DrawTextEndEllipsis(compositor_, title_fmt, brText_.get(), title,
-                                hdr.title_rect.left, hdr.title_rect.top,
-                                hdr.title_rect.right - hdr.title_rect.left, pane_header_height_);
+            IDWriteTextFormat* anc_fmt = compositor_->TabFormat()
+                ? compositor_->TabFormat()
+                : (compositor_->HeaderFormat() ? compositor_->HeaderFormat() : title_fmt);
+            // The header is the path, not a title with a path appended: the
+            // ancestors are clickable steps and the last one is the folder,
+            // so the pane never names itself twice in one strip.
+            const auto crumbs = LayoutSplitPaneBreadcrumb(pane, hdr, scale_, strong_title, compositor_);
+            const bool crumb_hot = focused &&
+                vm.hover_region == static_cast<int>(HitTestResult::PaneHeaderCrumb);
+            for (size_t ci = 0; ci < crumbs.size(); ++ci) {
+                const auto& crumb = crumbs[ci];
+                if (crumb.text.empty() || crumb.rc.right <= crumb.rc.left) continue;
+                const bool hovered = crumb_hot && !crumb.current &&
+                                     vm.hover_control_index == static_cast<int>(ci);
+                // The folder itself gets a quiet plate now that the path owns
+                // the whole strip; a lone step (virtual view) stays plain, so
+                // those headers look exactly as they did.
+                if ((crumb.current && crumbs.size() > 1) || hovered) {
+                    const float plate_pad = 3.0f * scale_;
+                    MakeBrush(dc, pane_theme.fill_hover, brFillHover_);
+                    FillRoundedRect(dc, brFillHover_.get(), crumb.rc.left - plate_pad * 0.5f,
+                                    crumb.rc.top + plate_pad,
+                                    (crumb.rc.right - crumb.rc.left) + plate_pad,
+                                    (crumb.rc.bottom - crumb.rc.top) - 2.0f * plate_pad, 4.0f * scale_);
+                }
+                IDWriteTextFormat* fmt = crumb.current ? title_fmt : anc_fmt;
+                const D2D1_COLOR_F ink = crumb.current
+                    ? lerp_rgba(theme.text_secondary, theme.text, focus_t)
+                    : theme.text_secondary;
+                MakeBrush(dc, ink, brText_);
+                DrawTextEndEllipsis(compositor_, fmt, brText_.get(), crumb.text,
+                                    crumb.rc.left, crumb.rc.top,
+                                    crumb.rc.right - crumb.rc.left, pane_header_height_);
+            }
             DrawSplitChangeStamp(compositor_, pane.title_change_badge, hdr.stamp_rect,
                                  focus_t, pane_theme, accent_ink, scale_);
         }

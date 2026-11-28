@@ -3869,18 +3869,56 @@ inline std::wstring SplitPaneParentPrefix(const PaneViewModel& pane) {
     return leaf + L" /";
 }
 
+// "C:\Users\me" -> {"C:\", "Users", "me"}, each with its full path. The header
+// names folders the way the path box always has: the drive root stays "C:\"
+// and This PC is not a step of it (the header already says where it is).
+inline std::vector<std::pair<std::wstring, std::wstring>> SplitPanePathSteps(const std::wstring& path) {
+    std::vector<std::pair<std::wstring, std::wstring>> steps;   // {label, full path}
+    if (path.size() < 3) return steps;
+    std::wstring acc;
+    size_t at = 0;
+    if (path[0] == L'\\' && path[1] == L'\\') {
+        const size_t server = path.find(L'\\', 2);
+        if (server == std::wstring::npos) return steps;
+        const size_t share = path.find(L'\\', server + 1);
+        const size_t root_end = share == std::wstring::npos ? path.size() : share + 1;
+        acc = path.substr(0, root_end);
+        steps.push_back({acc, acc});
+        at = root_end;
+    } else if (path[1] == L':') {
+        acc = path.substr(0, 3);   // "C:\"
+        if (acc.size() < 3 || acc[2] != L'\\') return {};
+        steps.push_back({acc, acc});
+        at = 3;
+    } else {
+        return steps;
+    }
+    while (at < path.size()) {
+        while (at < path.size() && path[at] == L'\\') ++at;
+        if (at >= path.size()) break;
+        size_t end = path.find(L'\\', at);
+        if (end == std::wstring::npos) end = path.size();
+        if (acc.back() != L'\\') acc.push_back(L'\\');
+        acc.append(path, at, end - at);
+        steps.push_back({path.substr(at, end - at), acc});
+        at = end;
+    }
+    return steps;
+}
+
 struct SplitPaneHeaderLayout {
     D2D1_RECT_F icon{};
-    std::wstring prefix;
-    D2D1_RECT_F prefix_rect{};
+    // The whole header text area: the path is drawn across it, not after a
+    // separate title, so a pane never repeats its own name twice.
     D2D1_RECT_F title_rect{};
     D2D1_RECT_F stamp_rect{};
-    float title_end = 0.0f;
+    float title_end = 0.0f;     // right edge of the painted steps
 };
 
 inline SplitPaneHeaderLayout LayoutSplitPaneHeader(const PaneViewModel& pane, const D2D1_RECT_F& bounds,
                                                    float text_right, float height, bool focused,
                                                    float scale, Compositor* compositor) {
+    (void)focused;
     SplitPaneHeaderLayout out;
     const float icon_side = 16.0f * scale;
     const float icon_left = bounds.left + 12.0f * scale;
@@ -3888,47 +3926,114 @@ inline SplitPaneHeaderLayout LayoutSplitPaneHeader(const PaneViewModel& pane, co
     out.icon = D2D1::RectF(icon_left, icon_top, icon_left + icon_side, icon_top + icon_side);
     float cursor = out.icon.right + 6.0f * scale;
     out.title_end = cursor;
-    if (!compositor || !compositor->DwriteFactory()) {
-        out.title_rect = D2D1::RectF(cursor, bounds.top, std::max(cursor, text_right), bounds.top + height);
-        return out;
-    }
+    out.title_rect = D2D1::RectF(cursor, bounds.top, std::max(cursor, text_right), bounds.top + height);
+    if (!compositor || !compositor->DwriteFactory()) return out;
     IDWriteFactory2* dwrite = compositor->DwriteFactory();
-    IDWriteTextFormat* title_fmt = focused
-        ? (compositor->TabActiveFormat() ? compositor->TabActiveFormat() : compositor->HeaderFormat())
-        : (compositor->TabFormat() ? compositor->TabFormat() : compositor->TextFormat());
-    IDWriteTextFormat* pre_fmt = compositor->FileNameFormat() ? compositor->FileNameFormat() : compositor->SmallFormat();
     IDWriteTextFormat* small_fmt = compositor->SmallFormat();
 
+    // The change badge sits at the right end of the header now that the path
+    // owns the whole strip; the steps stop left of it.
     float stamp_w = 0.0f;
     if (HasChangeBadge(pane.title_change_badge) && small_fmt) {
         const float label_w = MeasureLayoutText(compositor, dwrite, small_fmt, pane.title_change_badge.label);
         const float raw_w = (6.0f + 6.0f + 4.0f + 7.0f + (pane.title_change_badge.has_deleted ? 10.0f : 0.0f)) * scale + label_w;
         if (text_right - cursor >= raw_w + 56.0f * scale) stamp_w = raw_w;
     }
-    const float stamp_reserve = stamp_w > 0.0f ? stamp_w + 6.0f * scale : 0.0f;
-
-    std::wstring pre = SplitPaneParentPrefix(pane);
-    if (!pre.empty() && pre_fmt) {
-        const float pre_w = MeasureLayoutText(compositor, dwrite, pre_fmt, pre);
-        if (text_right - cursor - stamp_reserve >= pre_w + 6.0f * scale + 56.0f * scale) {
-            out.prefix = std::move(pre);
-            out.prefix_rect = D2D1::RectF(cursor, bounds.top, cursor + pre_w + 2.0f * scale, bounds.top + height);
-            cursor += pre_w + 6.0f * scale;
-        }
-    }
-
-    const float max_title_w = std::max(0.0f, text_right - stamp_reserve - cursor);
-    const float natural_title_w = title_fmt ? MeasureLayoutText(compositor, dwrite, title_fmt, pane.header_text) : 0.0f;
-    const float shown_title_w = std::min(max_title_w, natural_title_w);
-    out.title_rect = D2D1::RectF(cursor, bounds.top, cursor + max_title_w, bounds.top + height);
-    out.title_end = cursor + shown_title_w;
-
     if (stamp_w > 0.0f) {
         const float stamp_h = 20.0f * scale;
-        const float stamp_left = out.title_end + 6.0f * scale;
+        const float stamp_right = std::min(text_right, out.title_rect.right);
+        const float stamp_left = std::max(out.title_rect.left, stamp_right - stamp_w);
         const float stamp_top = bounds.top + (height - stamp_h) * 0.5f;
-        out.stamp_rect = D2D1::RectF(stamp_left, stamp_top, std::min(text_right, stamp_left + stamp_w), stamp_top + stamp_h);
-        out.title_end = out.stamp_rect.right;
+        out.stamp_rect = D2D1::RectF(stamp_left, stamp_top, stamp_right, stamp_top + stamp_h);
+        out.title_rect.right = std::max(out.title_rect.left, stamp_left - 6.0f * scale);
+    }
+    return out;
+}
+
+// A split pane's header is the folder path itself: the ancestors are clickable
+// steps and the last step is the folder the pane shows, so the pane never
+// repeats its own name twice (prefix + title + path) in one strip. Drawing and
+// hit testing both read this, so a click lands on exactly the painted step.
+// Virtual views fall back to one step carrying the pane's own name, which is
+// not a navigation target (empty path).
+inline std::vector<MainRenderer::PaneHeaderCrumb> LayoutSplitPaneBreadcrumb(
+        const PaneViewModel& pane, const SplitPaneHeaderLayout& hdr, float scale, bool strong,
+        Compositor* compositor) {
+    std::vector<MainRenderer::PaneHeaderCrumb> out;
+    const D2D1_RECT_F area = hdr.title_rect;
+    const float available = area.right - area.left;
+    if (available <= 1.0f) return out;
+    const float top = area.top + 2.0f * scale;
+    const float bottom = area.bottom - 2.0f * scale;
+    auto single = [&](const std::wstring& text) {
+        out.clear();
+        out.push_back({text, L"", D2D1::RectF(area.left, top, area.right, bottom), true});
+        return out;
+    };
+    if (!compositor || !compositor->DwriteFactory()) return single(pane.header_text);
+    IDWriteFactory2* dwrite = compositor->DwriteFactory();
+    IDWriteTextFormat* title_fmt = strong
+        ? (compositor->TabActiveFormat() ? compositor->TabActiveFormat() : compositor->HeaderFormat())
+        : (compositor->TabFormat() ? compositor->TabFormat() : compositor->TextFormat());
+    if (!title_fmt) return single(pane.header_text);
+    IDWriteTextFormat* anc_fmt = compositor->TabFormat()
+        ? compositor->TabFormat()
+        : (compositor->HeaderFormat() ? compositor->HeaderFormat() : title_fmt);
+    // The toolbar already names the folder of a single pane; a virtual view has
+    // no path steps at all.
+    if (pane.path.empty() || pane.path.starts_with(L"pulse:")) return single(pane.header_text);
+    const auto parts = SplitPanePathSteps(pane.path);
+    if (parts.size() < 2) return single(pane.header_text);
+
+    struct Step {
+        std::wstring text;
+        std::wstring path;
+        float w = 0.0f;
+        bool current = false;
+    };
+    // Tight: the steps butt against each other, the separator's own spaces are
+    // all the air they get, so a deep path still fits in a narrow pane.
+    std::vector<Step> all;
+    all.reserve(parts.size());
+    for (size_t i = 0; i < parts.size(); ++i) {
+        const bool current = i + 1 == parts.size();
+        const std::wstring text = i == 0 ? parts[i].first : L" \x203A " + parts[i].first;
+        const float w = MeasureLayoutText(compositor, dwrite, current ? title_fmt : anc_fmt, text);
+        // The folder itself is not a target: its path stays empty so a click
+        // there never re-navigates the pane it already shows.
+        all.push_back({text, current ? std::wstring() : parts[i].second, w, current});
+    }
+    const auto total = [](const std::vector<Step>& v) {
+        float sum = 0.0f;
+        for (const Step& s : v) sum += s.w;
+        return sum;
+    };
+    std::vector<Step> shown = all;
+    bool elided = false;
+    while (total(shown) > available && shown.size() > 2) {
+        shown.erase(shown.begin() + 1);
+        elided = true;
+    }
+    if (elided && shown.size() >= 2) {
+        const std::wstring gap = L" \x203A \x2026";
+        shown.insert(shown.begin() + 1,
+                     {gap, L"", MeasureLayoutText(compositor, dwrite, anc_fmt, gap), false});
+    }
+    if (total(shown) > available) {
+        // Narrower than any path: keep the folder's own name, which is what a
+        // plain title would have shown.
+        Step only = all.back();
+        only.text = parts.back().first;
+        only.w = MeasureLayoutText(compositor, dwrite, title_fmt, only.text);
+        shown.assign(1, only);
+    }
+    float x = area.left;
+    for (const Step& s : shown) {
+        if (s.w <= 0.0f) continue;
+        const float right = std::min(x + s.w, area.right);
+        if (right <= x) break;
+        out.push_back({s.text, s.path, D2D1::RectF(x, top, right, bottom), s.current});
+        x += s.w;
     }
     return out;
 }

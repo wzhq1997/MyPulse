@@ -446,6 +446,17 @@ public:
     float PaneSizeSliderValueAt(const PaneViewModel& vm, const D2D1_RECT_F& pane_bounds, float x) const;
     // Right end of the header title, left of the view controls.
     float PaneHeaderTitleRight(const PaneViewModel& vm, const D2D1_RECT_F& pane_bounds) const;
+    // One step of the split-pane header path (text + full path). The header
+    // draws the path itself, so the last step is the folder the pane shows:
+    // it carries `current` (painted strong, not a navigation target) and an
+    // empty path. Drawing and hit testing both read LayoutSplitPaneBreadcrumb,
+    // so a click lands on exactly the step that is painted.
+    struct PaneHeaderCrumb {
+        std::wstring text;
+        std::wstring path;
+        D2D1_RECT_F rc{};
+        bool current = false;
+    };
     // Column view geometry for a pane. When active, PaneBodyBounds replaces
     // the pane bounds for the regular list (header stays full width).
     ColumnStripLayout ColumnStripGeometry(const PaneViewModel& vm,
