@@ -70,3 +70,76 @@ jobs:
             dist/
           if-no-files-found: ignore
           retention-days: 7
+
+  # The desktop extension is a standalone CMake project, so the installer above
+  # never carries it: pulse.desktop (Dock, groups, widgets) ships as its own
+  # native package. Building it here keeps the local machine toolchain-free.
+  desktop-pack:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Toolchain
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Configure desktop extension
+        shell: pwsh
+        run: cmake -S extensions/desktop -B build-desktop -G Ninja -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build desktop extension
+        shell: pwsh
+        run: cmake --build build-desktop --target pulse_desktop pulse_desktop_host
+
+      # native-manifest hashes every declared file and writes a new manifest, so
+      # the template is copied into the staging folder first; pack then binds the
+      # manifest plus its binaries into a .pulse-ext archive.
+      - name: Package extension
+        shell: pwsh
+        run: |
+          $pkg = "dist/pulse.desktop"
+          New-Item -ItemType Directory -Force -Path $pkg | Out-Null
+          Copy-Item extensions/desktop/manifest.json "$pkg/manifest.json"
+          Copy-Item build-desktop/pulse_desktop.dll $pkg
+          Copy-Item build-desktop/pulse_desktop_host.exe $pkg
+          Copy-Item build-desktop/pulse_wallpaper_transcoder.exe $pkg
+          Copy-Item third_party/lumatext/bin/lumatext.dll $pkg
+          python tools/extensions/pulse_ext.py native-manifest "$pkg/manifest.json" `
+            --library "$pkg/pulse_desktop.dll" `
+            --file "$pkg/pulse_desktop_host.exe" `
+            --file "$pkg/pulse_wallpaper_transcoder.exe" `
+            --file "$pkg/lumatext.dll" `
+            --output "$pkg/manifest.native.json"
+          Move-Item -Force "$pkg/manifest.native.json" "$pkg/manifest.json"
+          python tools/extensions/pulse_ext.py pack "$pkg/manifest.json" `
+            --output "dist/pulse.desktop.pulse-ext"
+          Get-ChildItem dist\*.pulse-ext | ForEach-Object {
+            "{0}  {1:N0} bytes  sha256={2}" -f $_.Name, $_.Length,
+              (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pulse-desktop-pack
+          path: dist/pulse.desktop.pulse-ext
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-build-logs
+          path: |
+            build-desktop/*.log
+            build-desktop/CMakeCache.txt
+          if-no-files-found: ignore
+          retention-days: 7
