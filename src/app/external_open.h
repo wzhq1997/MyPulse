@@ -44,7 +44,7 @@ struct ExternalOpenBatch {
 };
 
 struct ExternalOpenRequest {
-    bool can_dedupe = true;   // false for This PC: every request opens it
+    bool can_dedupe = true;   // false only for a request that must always open something new
     bool new_window = false;  // explicit new-window intent; wins even when the folder is already shown
     uint64_t tick = 0;
 };

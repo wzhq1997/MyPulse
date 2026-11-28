@@ -3766,17 +3766,22 @@ constexpr ULONGLONG kTabFlashMs = 900;
 // Window-tab index whose pane currently shows `path`, or -1.
 int FindFolderTab(AppState& s, const std::wstring& path, app::Pane** pane_out) {
     // The external Recycle Bin verb opens a single canonical view. Preserve
-    // the existing behavior for other virtual locations and This PC.
-    if (s.window_tabs.items.empty() || path.empty() ||
-        (fs::IsVirtualPath(path) && !fs::IsRecycleViewPath(path))) return -1;
-    const std::wstring normalized = fs::NormalizePath(path);
+    // the existing behavior for other virtual locations.
+    if (s.window_tabs.items.empty() ||
+        (!path.empty() && fs::IsVirtualPath(path) && !fs::IsRecycleViewPath(path))) return -1;
+    // This PC travels as an empty path from external opens (#58-21). It has to
+    // match a tab that shows This PC, or Win+E keeps adding duplicate tabs.
+    const bool this_pc = path.empty();
+    const std::wstring normalized = this_pc ? path : fs::NormalizePath(path);
     for (size_t i = 0; i < s.window_tabs.items.size(); ++i) {
         app::LayoutTab& layout = *s.window_tabs.items[i];
         for (auto* pane : layout.VisiblePanes()) {
             const app::Tab* tab = pane ? pane->ActiveTab() : nullptr;
-            if (!tab || tab->current_path.empty()) continue;
-            const std::wstring tab_path = fs::NormalizePath(tab->current_path);
-            if (_wcsicmp(tab_path.c_str(), normalized.c_str()) != 0) continue;
+            if (!tab || (tab->current_path.empty() != this_pc)) continue;
+            if (!this_pc) {
+                const std::wstring tab_path = fs::NormalizePath(tab->current_path);
+                if (_wcsicmp(tab_path.c_str(), normalized.c_str()) != 0) continue;
+            }
             if (pane_out) *pane_out = pane;
             return static_cast<int>(i);
         }
@@ -3984,7 +3989,8 @@ bool ActivateExistingFolderTab(AppState& s, const std::wstring& path) {
     if (index < 0) return false;
     SwitchTab(s, static_cast<size_t>(index));
     FocusPane(s, pane);
-    RecordRecentOpen(s, fs::NormalizePath(path), app::PlaceItemKind::Folder);
+    // This PC travels as an empty path; it is not a recent folder.
+    if (!path.empty()) RecordRecentOpen(s, fs::NormalizePath(path), app::PlaceItemKind::Folder);
     FlashTab(s, static_cast<size_t>(index));
     return true;
 }

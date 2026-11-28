@@ -83,7 +83,10 @@ std::wstring ResolveOpenFolderPath(std::wstring path, bool reveal = false);
 // When `raw` (a launch or forwarded path) names an existing file, selects it
 // in the active tab, which ResolveOpenFolderPath opened on its folder.
 void SelectLaunchedFile(AppState& s, const std::wstring& raw, bool reveal = false);
-void OpenFolderInNewTab(AppState& s, const std::wstring& raw, bool reveal = false);
+// reuse_existing_tab: a This PC request switches to the tab already showing
+// This PC instead of adding another one (the dropdown's "activate existing").
+void OpenFolderInNewTab(AppState& s, const std::wstring& raw, bool reveal = false,
+                        bool reuse_existing_tab = false);
 void PostWorkerResult(AppState& s, app::WorkResult res);
 D2D1_RECT_F FocusedPaneRect(const AppState& s);
 app::Pane* PaneAtSlot(AppState& s, int index);

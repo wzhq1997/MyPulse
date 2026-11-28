@@ -29,7 +29,11 @@ struct AppPrefs {
     int notify_icon_mode = 0;
     bool open_folders_in_pulse = false;
     int open_pulse_icon = 0;
-    int open_this_pc = 0;
+    // The This PC verb: 0 new window, 1 new tab, 2 activate the tab that
+    // already shows This PC (open_routing's launch modes). Default 2: double
+    // clicking This PC brings the one already open forward instead of piling
+    // up windows.
+    int open_this_pc = 2;
     int open_win_e = 0;
     int new_window_shows = 2;
     bool arrange_include_minimized = false;

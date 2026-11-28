@@ -446,13 +446,22 @@ void SelectLaunchedFile(AppState& s, const std::wstring& raw, bool reveal) {
     if (app::Tab* tab = ActiveTab(s)) SelectNameInTab(s, *tab, leaf);
 }
 
-void OpenFolderInNewTab(AppState& s, const std::wstring& raw, bool reveal) {
+void OpenFolderInNewTab(AppState& s, const std::wstring& raw, bool reveal, bool reuse_existing_tab) {
     if (app::IsThisPcArgument(raw)) {
         // The This PC verb (设为默认文件管理器): This PC is the empty path,
-        // which only OpenTabAt keeps (NewTab turns it into C:\). FindFolderTab
-        // skips it, so each request opens a tab, as Explorer opens a window.
-        if (!IsWindowVisible(s.hwnd) && TakeFreshStart(s)) StartFreshAt(s, L"");
-        else OpenTabAt(s, L"");
+        // which only OpenTabAt keeps (NewTab turns it into C:\). "Activate
+        // existing" goes to the tab already showing it; the other modes open
+        // one each time, as Explorer does.
+        if (!IsWindowVisible(s.hwnd) && TakeFreshStart(s)) {
+            StartFreshAt(s, L"");
+            RevealWindow(s);
+            return;
+        }
+        if (reuse_existing_tab && ActivateExistingFolderTab(s, L"")) {
+            RevealWindow(s);
+            return;
+        }
+        OpenTabAt(s, L"");
         RevealWindow(s);
         return;
     }
@@ -2821,7 +2830,7 @@ static void FillTrayShelf(AppState& s, ui::TrayDeckView& deck, ULONGLONG now, bo
     uint64_t sig = (tab ? tab->view_generation : 0) ^ 1469598103934665603ull;
     for (const auto& b : batches)
         for (const auto& item : b.items)
-            sig = (sig ^ item.id ^ item.exists ^ std::hash<std::wstring>{}(item.path)) * 1099511628211ull;
+            sig = (sig ^ item.id ^ (item.exists ? 1ull : 0ull) ^ std::hash<std::wstring>{}(item.path)) * 1099511628211ull;
     if (current.empty()) {
         c.conflicts = 0;
         c.conflict_ids.clear();

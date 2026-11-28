@@ -263,7 +263,9 @@ ExternalOpenResult OpenExternalFolder(AppState& mru, const std::wstring& intent,
     app::ForEachWindowSharingCore(mru, [&](AppState& w) {
         if (!w.hwnd) return;
         app::ExternalOpenWindow e;
-        e.shows_folder = !this_pc && ShowsFolder(w, path);
+        // This PC travels as an empty path; ShowsFolder resolves it against
+        // tabs whose current path is empty, so it dedupes like a folder.
+        e.shows_folder = ShowsFolder(w, path);
         e.minimized = IsIconic(w.hwnd) != FALSE;
         e.hidden = !IsWindowVisible(w.hwnd);
         e.busy = IsBusy(w);
@@ -281,12 +283,19 @@ ExternalOpenResult OpenExternalFolder(AppState& mru, const std::wstring& intent,
     const app::ExternalOpenPolicy policy = picker ? app::ExternalOpenPolicy::AlwaysTab : OpenPolicy(mru);
     app::ExternalOpenRequest request;
     request.new_window = false;
-    request.can_dedupe = !this_pc && !picker;
+    // A folder already on screen comes forward instead of opening twice.
+    request.can_dedupe = !picker;
     request.tick = now;
     const int launch_mode = activate ? 2 : explicit_tab ? 1 : icon ? mru.appPrefs.open_pulse_icon :
         win_e ? mru.appPrefs.open_win_e : mru.appPrefs.open_this_pc;
-    const app::ExternalOpenDecision decision = activate ? app::DecideActivationTarget(snapshot) : launch
-        ? app::DecideLaunchTarget(launch_mode, snapshot, explicit_window)
+    // The This PC dropdown's "activate existing": the window already showing
+    // This PC wins over the most recently used one, and its tab comes forward
+    // instead of a second This PC tab being added beside it.
+    const bool reuse_this_pc_tab = launch && !activate && !icon && !win_e && !explicit_window &&
+        !explicit_tab && app::IsThisPcArgument(raw) && launch_mode == 2;
+    const app::ExternalOpenDecision decision = activate ? app::DecideActivationTarget(snapshot)
+        : reuse_this_pc_tab ? app::DecideOpenTarget(request, snapshot, batch, app::ExternalOpenPolicy::AlwaysTab)
+        : launch ? app::DecideLaunchTarget(launch_mode, snapshot, explicit_window)
         : app::DecideOpenTarget(request, snapshot, batch, policy);
 
     const uint64_t launch_entry = activate ? 1u : icon ? 2u : win_e ? 3u : explicit_window ? 4u : explicit_tab ? 5u : 6u;
@@ -321,7 +330,9 @@ ExternalOpenResult OpenExternalFolder(AppState& mru, const std::wstring& intent,
         // start from the tray included) and brings an open folder forward.
         target = windows[decision.window];
         if (launch) {
-            if (decision.action != app::ExternalOpenAction::Activate) OpenTabAt(*target, path);
+            if (reuse_this_pc_tab)
+                OpenFolderInNewTab(*target, raw, reveal, /*reuse_existing_tab=*/true);
+            else if (decision.action != app::ExternalOpenAction::Activate) OpenTabAt(*target, path);
             // Taskbar activation preserves the existing tabs even when normal
             // close-to-tray reopening is configured to start at a fresh location.
             if (activate) target->hidden_to_tray = false;

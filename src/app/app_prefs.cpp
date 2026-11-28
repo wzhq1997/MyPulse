@@ -94,7 +94,8 @@ void AppPrefs::ResetToDefaults() {
     details_column_order = ui::kDetailsColumnOrderDefault;
     startup_open = 0;
     new_tab_open = 0;
-    open_pulse_icon = open_this_pc = open_win_e = arrange_gap = 0;
+    open_pulse_icon = open_win_e = arrange_gap = 0;
+    open_this_pc = 2;   // 激活已有的此电脑标签，而不是每点一次开一个窗口
     new_window_shows = 2;
     arrange_include_minimized = false;
     external_open = 0;
@@ -333,7 +334,7 @@ std::wstring AppPrefs::ToJson() const {
     out += L",\n  \"external_open\":";
     out += std::to_wstring(external_open >= 0 && external_open <= 2 ? external_open : 0);
     out += L",\n  \"open_pulse_icon\":" + std::to_wstring(open_pulse_icon >= 0 && open_pulse_icon <= 2 ? open_pulse_icon : 0);
-    out += L",\n  \"open_this_pc\":" + std::to_wstring(open_this_pc >= 0 && open_this_pc <= 1 ? open_this_pc : 0);
+    out += L",\n  \"open_this_pc\":" + std::to_wstring(open_this_pc >= 0 && open_this_pc <= 2 ? open_this_pc : 0);
     out += L",\n  \"open_win_e\":" + std::to_wstring(open_win_e >= 0 && open_win_e <= 2 ? open_win_e : 0);
     out += L",\n  \"new_window_shows\":" + std::to_wstring(new_window_shows >= 0 && new_window_shows <= 2 ? new_window_shows : 2);
     out += L",\n  \"arrange_gap\":" + std::to_wstring(arrange_gap >= 0 && arrange_gap <= 1 ? arrange_gap : 0);
@@ -714,8 +715,8 @@ bool AppPrefs::FromJson(const std::wstring& json) {
     new_tab_open = pulse::json::ExtractInt(json, L"new_tab_open", 0) == 1 ? 1 : 0;
     open_pulse_icon = pulse::json::ExtractInt(json, L"open_pulse_icon", 0);
     if (open_pulse_icon < 0 || open_pulse_icon > 2) open_pulse_icon = 0;
-    open_this_pc = pulse::json::ExtractInt(json, L"open_this_pc", 0);
-    if (open_this_pc < 0 || open_this_pc > 1) open_this_pc = 0;
+    open_this_pc = pulse::json::ExtractInt(json, L"open_this_pc", 2);
+    if (open_this_pc < 0 || open_this_pc > 2) open_this_pc = 0;
     open_win_e = pulse::json::ExtractInt(json, L"open_win_e", 0);
     if (open_win_e < 0 || open_win_e > 2) open_win_e = 0;
     new_window_shows = pulse::json::ExtractInt(json, L"new_window_shows", 2);
