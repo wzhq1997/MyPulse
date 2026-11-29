@@ -101,10 +101,12 @@ void AppPrefs::ResetToDefaults() {
     external_open = 0;
     close_window_with_last_tab = true;
     close_tab_on_double_click = false;
+    sidebar_new_tab = false;
     confirm_recycle_delete = false;
     start_in_tray = false;
     lan_discovery = true;
     network_recent_enabled = true;
+    recent_items_enabled = true;
     show_hidden_shares = false;
     lan_cache_mode = 0;
     home_folder.clear();
@@ -344,6 +346,8 @@ std::wstring AppPrefs::ToJson() const {
     out += close_window_with_last_tab ? L"true" : L"false";
     out += L",\n  \"close_tab_on_double_click\":";
     out += close_tab_on_double_click ? L"true" : L"false";
+    out += L",\n  \"sidebar_new_tab\":";
+    out += sidebar_new_tab ? L"true" : L"false";
     out += L",\n  \"confirm_recycle_delete\":";
     out += confirm_recycle_delete ? L"true" : L"false";
     out += L",\n  \"start_in_tray\":";
@@ -352,6 +356,8 @@ std::wstring AppPrefs::ToJson() const {
     out += lan_discovery ? L"true" : L"false";
     out += L",\n  \"network_recent_enabled\":";
     out += network_recent_enabled ? L"true" : L"false";
+    out += L",\n  \"recent_items_enabled\":";
+    out += recent_items_enabled ? L"true" : L"false";
     out += L",\n  \"show_hidden_shares\":";
     out += show_hidden_shares ? L"true" : L"false";
     out += L",\n  \"lan_cache_mode\":";
@@ -729,10 +735,12 @@ bool AppPrefs::FromJson(const std::wstring& json) {
     // Missing key = preferences saved before the setting existed: keep their behavior.
     close_window_with_last_tab = pulse::json::ExtractBool(json, L"close_window_with_last_tab", false);
     close_tab_on_double_click = pulse::json::ExtractBool(json, L"close_tab_on_double_click", false);
+    sidebar_new_tab = pulse::json::ExtractBool(json, L"sidebar_new_tab", false);
     confirm_recycle_delete = pulse::json::ExtractBool(json, L"confirm_recycle_delete", false);
     start_in_tray = pulse::json::ExtractBool(json, L"start_in_tray", false);
     lan_discovery = pulse::json::ExtractBool(json, L"lan_discovery", true);
     network_recent_enabled = pulse::json::ExtractBool(json, L"network_recent_enabled", true);
+    recent_items_enabled = pulse::json::ExtractBool(json, L"recent_items_enabled", true);
     show_hidden_shares = pulse::json::ExtractBool(json, L"show_hidden_shares", false);
     lan_cache_mode = std::clamp(pulse::json::ExtractInt(json, L"lan_cache_mode", 0), 0, 2);
     home_folder = pulse::json::ExtractString(json, L"home_folder");

@@ -114,6 +114,7 @@ struct AppPrefs {
     // 网络位置 (Settings → 文件操作): machine-local, not in settings export.
     bool lan_discovery = true;           // look for LAN devices when the network page opens
     bool network_recent_enabled = true;  // remember and list 最近访问
+    bool recent_items_enabled = true;    // record opened files and visited folders
     bool show_hidden_shares = false;     // list C$ / ADMIN$ in a server's shares
     int lan_cache_mode = 0;              // keep found devices: 0 10 min, 1 1 h, 2 this session
     bool sidebar_collapsed = false;   // sidebar folded to its icon rail (Ctrl+B)
@@ -139,6 +140,10 @@ struct AppPrefs {
     bool close_window_with_last_tab = true;
     // Double-clicking a tab closes it, like its close button (app/last_tab_close.h).
     bool close_tab_on_double_click = false;
+    // A plain click on a sidebar row (收藏, 快速访问, 磁盘, 网络, 云盘, 标签,
+    // 工作区, 已保存的搜索) opens it in a new tab; a tab already on that
+    // location is reused. Ctrl+click and the middle button always do.
+    bool sidebar_new_tab = false;
     bool confirm_recycle_delete = false; // ask before Delete moves items to the Recycle Bin
     // Sign-in launches (Run value with --startup) stay hidden behind the tray icon.
     bool start_in_tray = false;

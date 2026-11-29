@@ -573,6 +573,7 @@ void RememberPath(AppState& s, const std::wstring& path) {
 
 void RecordRecentOpen(AppState& s, const std::wstring& path,
                              app::PlaceItemKind kind) {
+    if (!s.appPrefs.recent_items_enabled) return;
     s.places.RecordRecent(path, kind);
 }
 // Drag spring-loading: how far the 800 ms rest on the folder row under the
@@ -3081,6 +3082,7 @@ ui::WindowViewModel BuildVm(AppState& s, bool probe_details) {
     vm.settings_shelf_auto_hide = s.appPrefs.shelf_auto_hide;
     vm.settings_lan_discovery = s.appPrefs.lan_discovery;
     vm.settings_network_recent = s.appPrefs.network_recent_enabled;
+    vm.settings_recent_items_enabled = s.appPrefs.recent_items_enabled;
     vm.settings_hidden_shares = s.appPrefs.show_hidden_shares;
     vm.settings_lan_cache_mode = s.appPrefs.lan_cache_mode;
     vm.settings_show_hints = s.appPrefs.show_hints;
@@ -3098,6 +3100,7 @@ ui::WindowViewModel BuildVm(AppState& s, bool probe_details) {
     vm.settings_external_open = s.appPrefs.external_open;
     vm.settings_close_last_tab = s.appPrefs.close_window_with_last_tab;
     vm.settings_close_tab_double_click = s.appPrefs.close_tab_on_double_click;
+    vm.settings_sidebar_new_tab = s.appPrefs.sidebar_new_tab;
     vm.settings_confirm_delete = s.appPrefs.confirm_recycle_delete;
     vm.settings_home_folder = s.appPrefs.home_folder;
     vm.settings_text_render = s.appPrefs.text_render;

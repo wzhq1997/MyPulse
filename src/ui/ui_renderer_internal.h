@@ -3133,6 +3133,7 @@ struct SettingsLayout {
     D2D1_RECT_F external_open_row[3]{};
     D2D1_RECT_F close_last_tab_row{};
     D2D1_RECT_F close_tab_double_click_row{};
+    D2D1_RECT_F sidebar_new_tab_row{};
     D2D1_RECT_F confirm_delete_row{};
     D2D1_RECT_F start_in_tray_row{};
     D2D1_RECT_F text_render_card{};
@@ -3171,6 +3172,7 @@ struct SettingsLayout {
     D2D1_RECT_F vertical_tabs_row{};
     D2D1_RECT_F tray_hide_row{};
     D2D1_RECT_F lan_discovery_row{}, network_recent_row{}, hidden_shares_row{};
+    D2D1_RECT_F recent_items_row{};
     D2D1_RECT_F lan_cache_card{}, lan_cache_row[3]{};
     D2D1_RECT_F network_clear_row{}, network_clear_button{};
     D2D1_RECT_F hints_row{};

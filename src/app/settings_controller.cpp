@@ -1209,6 +1209,27 @@ bool SettingsController::CaptureGlobalSearchHotkey(uint32_t key, uint32_t modifi
     }
     const auto previous_modifiers = prefs_->global_search_modifiers;
     const auto previous_key = prefs_->global_search_key;
+    Keymap keymap = Keymap::FromPrefs(prefs_->shortcuts);
+    keymap.SetGlobalHotkey({static_cast<uint8_t>(previous_modifiers), static_cast<uint16_t>(previous_key)},
+                          prefs_->global_search_enabled);
+    const KeyChord chord{static_cast<uint8_t>(modifiers), static_cast<uint16_t>(key)};
+    const auto verdict = CheckChord(keymap, KeyAction::GlobalSearch, chord, {});
+    if (verdict.issue == ChordIssue::Duplicate || verdict.issue == ChordIssue::DuplicateFixed) {
+        global_search_error_ = FormatChord(chord) + l10n::Get(l10n::StringId::IsUsedBy) +
+            L" \u201C" + ActionName(verdict.other.action) + L"\u201D " + l10n::Get(l10n::StringId::Text2927);
+        return true;
+    }
+    if (verdict.level == ChordLevel::Block) {
+        global_search_error_ = verdict.issue == ChordIssue::Reserved
+            ? FormatChord(chord) + l10n::Get(l10n::StringId::IsReservedByWindows)
+            : l10n::Get(l10n::StringId::ASystemWideHotkeyNeedsCtrlAltOrWin);
+        return true;
+    }
+    const bool current = prefs_->global_search_enabled && modifiers == previous_modifiers && key == previous_key;
+    if (!current && !ProbeTakenChords({chord}).empty()) {
+        global_search_error_ = l10n::Get(l10n::StringId::GlobalSearchConflict);
+        return true;
+    }
     prefs_->global_search_modifiers = modifiers;
     prefs_->global_search_key = key;
     if (!prefs_->Save()) {
@@ -1422,6 +1443,9 @@ void SettingsController::ToggleUi(int index) {
     } else if (index == 18) {
         prefs_->list_zebra_rows = !prefs_->list_zebra_rows;
         SaveAndApply(SettingsEffect::ListStyle);
+    } else if (index == 86) {
+        prefs_->recent_items_enabled = !prefs_->recent_items_enabled;
+        SaveAndApply(SettingsEffect::None);
     } else if (index == 19) {
         prefs_->list_size_bar = !prefs_->list_size_bar;
         SaveAndApply(SettingsEffect::ListStyle);
@@ -1463,6 +1487,9 @@ void SettingsController::ToggleUi(int index) {
         SaveAndApply(SettingsEffect::None);
     } else if (index == 35) {
         prefs_->close_tab_on_double_click = !prefs_->close_tab_on_double_click;
+        SaveAndApply(SettingsEffect::None);
+    } else if (index == 85) {
+        prefs_->sidebar_new_tab = !prefs_->sidebar_new_tab;
         SaveAndApply(SettingsEffect::None);
     } else if (index == 32) {
         prefs_->confirm_recycle_delete = !prefs_->confirm_recycle_delete;

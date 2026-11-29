@@ -1517,6 +1517,7 @@ float MainRenderer::SettingsDestinationOffset(const WindowViewModel& vm, int set
     case I::SettingsExternalOpen: target=l.external_open_card;break;
     case I::SettingsCloseLastTab: target=l.close_last_tab_row;break;
     case I::SettingsCloseTabDoubleClick: target=l.close_tab_double_click_row;break;
+    case I::SettingsSidebarNewTab: target=l.sidebar_new_tab_row;break;
     case I::SettingsConfirmDelete: target=l.confirm_delete_row;break;
     case I::SettingsOpenFolders: target=l.integration_cover[0];break;
     case I::SettingsRowHeight: target=l.density_card;break;
@@ -1560,6 +1561,7 @@ float MainRenderer::SettingsDestinationOffset(const WindowViewModel& vm, int set
     case I::SettingsLanDiscovery: target=l.lan_discovery_row;break;
     case I::SettingsLanCache: target=l.lan_cache_card;break;
     case I::SettingsNetworkRecent: target=l.network_recent_row;break;
+    case I::SettingsRecentItems: target=l.recent_items_row;break;
     case I::NetworkShowHiddenShares: target=l.hidden_shares_row;break;
     case I::SettingsClearNetwork: target=l.network_clear_row;break;
     case I::SettingsHints: target=l.hints_row;break;

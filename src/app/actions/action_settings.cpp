@@ -119,6 +119,7 @@ const SetDef kSettingDefs[] = {
     SET_SW("vertical_tabs", SettingsVerticalTabs, 10, 0, 23, vertical_tabs),
     SET_SW("pinned_tab_names", PinnedNames, 10, 0, 6, show_pinned_tab_names),
     SET_SW("double_click_closes_tab", SettingsCloseTabDoubleClick, 10, 0, 35, close_tab_on_double_click),
+    SET_SW("sidebar_new_tab", SettingsSidebarNewTab, 10, 0, 85, sidebar_new_tab),
     SET_SW("close_window_with_last_tab", SettingsCloseLastTab, 10, 0, 26, close_window_with_last_tab),
     // 启动与集成
     SET_SW("launch_at_signin", SettingsLaunch, 11, kSetSys, 1, launch_on_startup),
@@ -150,6 +151,7 @@ const SetDef kSettingDefs[] = {
      {{{"today", I::ChangeToday, 1}, {"3", I::ChangeLast3Days, 3}, {"7", I::ChangeLast7Days, 7}}}},
     SET_SW("lan_discovery", SettingsLanDiscovery, 12, 0, 40, lan_discovery),
     SET_SW("network_recent", SettingsNetworkRecent, 12, 0, 41, network_recent_enabled),
+    SET_SW("recent_items", SettingsRecentItems, 12, 0, 86, recent_items_enabled),
     SET_SW("hidden_shares", NetworkShowHiddenShares, 12, 0, 42, show_hidden_shares),
     SET_SW("confirm_delete", SettingsConfirmDelete, 12, 0, 32, confirm_recycle_delete),
     // 搜索与索引

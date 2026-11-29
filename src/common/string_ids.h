@@ -2908,6 +2908,8 @@
 #define IDS_SETTINGS_LAN_DISCOVERY_DESC                                                  4116
 #define IDS_SETTINGS_NETWORK_RECENT                                                      4117
 #define IDS_SETTINGS_NETWORK_RECENT_DESC                                                 4118
+#define IDS_SETTINGS_RECENT_ITEMS                                                        8035
+#define IDS_SETTINGS_RECENT_ITEMS_DESC                                                   8036
 #define IDS_SETTINGS_HIDDEN_SHARES_DESC                                                  4119
 #define IDS_SETTINGS_LAN_CACHE                                                           4120
 #define IDS_SETTINGS_LAN_CACHE_DESC                                                      4121
@@ -6649,5 +6651,7 @@
 #define IDS_DOCK_SPRING_MOVE_FORMAT                                                      8030
 #define IDS_DOCK_SPRING_COPY_FORMAT                                                      8031
 #define IDS_DOCK_SPRING_DROPPED                                                          8032
+#define IDS_SETTINGS_SIDEBAR_NEW_TAB                                                     8033
+#define IDS_SETTINGS_SIDEBAR_NEW_TAB_DESC                                                8034
 
 #endif  // PULSE_STRING_IDS_H
