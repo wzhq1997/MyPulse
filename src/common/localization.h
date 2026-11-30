@@ -6196,6 +6196,7 @@ enum class StringId : UINT {
     LayoutSegFullCommands = IDS_LAYOUT_SEG_FULL_COMMANDS,
     LayoutSegInlineCommands = IDS_LAYOUT_SEG_INLINE_COMMANDS,
     LayoutSegCollapsed = IDS_LAYOUT_SEG_COLLAPSED,
+    LayoutSegSingleRow = IDS_LAYOUT_SEG_SINGLE_ROW,
     LayoutSegOwnRow = IDS_LAYOUT_SEG_OWN_ROW,
     LayoutSegInTitle = IDS_LAYOUT_SEG_IN_TITLE,
     LayoutSegCompact = IDS_LAYOUT_SEG_COMPACT,

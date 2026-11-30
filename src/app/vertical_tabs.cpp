@@ -45,8 +45,10 @@ void ApplyVerticalTabs(AppState& s, ui::WindowViewModel& vm) {
     if (!in_settings) {
         chrome.show_tabs = s.appPrefs.ui_show_tabs;
         chrome.address_in_title = s.appPrefs.ui_address_in_title;
-        chrome.command_row = s.appPrefs.ui_command_mode == 0;
+        chrome.command_row = s.appPrefs.ui_command_mode == 0 || s.appPrefs.ui_command_mode == 3;
         chrome.inline_commands = s.appPrefs.ui_command_mode == 1;
+        // 3 单行紧凑: one row, the path in each pane header (see ui_layout.h).
+        chrome.single_row = s.appPrefs.ui_command_mode == 3;
         chrome.toolbar_labels = s.appPrefs.ui_toolbar_labels;
         chrome.status_bar = s.appPrefs.ui_status_bar;
         chrome.sidebar_mode = std::clamp(s.appPrefs.ui_sidebar_mode, 0, 2);

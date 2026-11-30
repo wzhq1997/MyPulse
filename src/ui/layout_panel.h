@@ -110,7 +110,7 @@ private:
     D2D1_RECT_F restore_rc_{};
     std::array<D2D1_RECT_F, 3> preset_rc_{};
     std::array<D2D1_RECT_F, kLayoutPanelToggleCount> toggle_rc_{};
-    std::array<std::array<D2D1_RECT_F, 3>, kLayoutPanelSegmentCount> segment_rc_{};
+    std::array<std::array<D2D1_RECT_F, 4>, kLayoutPanelSegmentCount> segment_rc_{};
     std::array<float, kLayoutPanelSegmentCount> segment_y_{};
     float section_y_ = 0.0f;
     float footer_y_ = 0.0f;

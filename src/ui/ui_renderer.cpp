@@ -18,6 +18,7 @@
 #include "snack_style.h"
 #include "command_icons.h"
 #include "toolbar_layout.h"
+#include "single_row_chrome.h"
 #include "ui_renderer_internal.h"
 #include "../common/localization.h"
 #include "../common/display_path.h"
@@ -465,6 +466,42 @@ ToolbarLayout MainRenderer::ToolbarLayoutAt(float w, float create_width, float f
         }
         return out;
     }
+    if (SingleRowChrome()) {
+        // 单行紧凑: one row. The navigation buttons take the left end, the
+        // command row moves up into the band, the search icon sits at the
+        // right; the address rect is empty because the path is drawn by each
+        // pane's own header.
+        const SingleRowMetrics m = MakeSingleRowMetrics(w, left, title_bar_height_, margin_, scale_,
+                                                        navigation_can_forward_);
+        ToolbarRowGeometry geo;
+        geo.row_offset = 6.0f;
+        geo.indent = m.indent;
+        geo.right_reserve = m.right_reserve;
+        auto out = MakeToolbarLayout(w, scale_, title_bar_height_, margin_, create_width, left, filter_expand,
+                                     search_hidden_ ? -1.0f : search_min_dip_, group_width, sort_width,
+                                     filter_width, pin_count_, selection_span, pins,
+                                     navigation_can_forward_, geo);
+        out.navigation = m.navigation;
+        out.search = m.search;
+        out.address = D2D1_RECT_F{};
+        out.address_text = D2D1_RECT_F{};
+        out.merged_search = true;   // the field is an icon until it opens
+        out.refresh_inside = true;
+        if (search_min_dip_ >= 500.0f && !search_hidden_) {
+            // An open field borrows the row from the first command to More.
+            const float field_left = out.create.right + 8.0f * scale_;
+            const float field_right = out.overflow.left - 8.0f * scale_;
+            if (field_right > field_left + 120.0f * scale_)
+                out.search = D2D1::RectF(field_left, title_bar_height_ + 4.0f * scale_,
+                                         field_right, title_bar_height_ + 40.0f * scale_);
+        }
+        if (!embedded_ && !TabStripShown()) {
+            const float top = (title_bar_height_ - 32.0f * scale_) * 0.5f;
+            const float x = std::max(title_brand_width_, 78.0f * scale_);
+            out.tab_list = {x, top, x + kTabSwitcherDip * scale_, top + 32.0f * scale_};
+        }
+        return out;
+    }
     if (!TitleAddress()) {
         auto out = MakeToolbarLayout(w, scale_, title_bar_height_, margin_, create_width, left, filter_expand,
                                      search_hidden_ ? -1.0f : search_min_dip_, group_width, sort_width, filter_width, pin_count_,
@@ -662,7 +699,16 @@ D2D1_RECT_F MainRenderer::CommandToolbarRect(float w) const {
     return D2D1::RectF(ToolbarLeft(w), top, w, top + 44.0f * scale_);
 }
 
+D2D1_RECT_F MainRenderer::PaneBreadcrumbTextRect(float w) const {
+    // The single pane's header: clear of the folder icon and its gap on the
+    // left, clear of the view segment and More on the right.
+    const float left = EffectiveSidebarWidth(w) + margin_ + 42.0f * scale_;
+    const float right = w - margin_ - DetailsPanelWidth(w) - 220.0f * scale_;
+    const float top = title_bar_height_ + toolbar_height_;
+    return D2D1::RectF(left, top, std::max(left, right), top + pane_header_height_);
+}
 D2D1_RECT_F MainRenderer::AddressBarRect(float w) const {
+    if (SingleRowChrome()) return PaneBreadcrumbTextRect(w);
     return ToolbarLayoutAt(w,NewButtonWidthPx(ToolbarCompact(w))).address;
 }
 D2D1_RECT_F MainRenderer::SearchBarRect(float w) const {
@@ -689,10 +735,13 @@ float MainRenderer::NewButtonWidthPx(bool compact) const {
     // Compact: icon button + chevron segment at a fixed width, as before no text
     // measuring. The full button labels the folder action and adds a gap so the
     // label never runs into the segment divider.
-    if (compact || !ui_chrome_.toolbar_labels) return (kCommandIconButtonDip + 28.0f) * scale_;
+    if (SingleRowChrome() || compact || !ui_chrome_.toolbar_labels) return (kCommandIconButtonDip + 28.0f) * scale_;
     return painter_.MeasureButtonWidth(NewButtonLabel(), NewButtonGlyph(), true) + 12.0f * scale_;
 }
 std::wstring MainRenderer::NewButtonLabel() const {
+    // 单行紧凑: the icon and its chevron carry the button; a label would only
+    // crowd the one row the navigation and the commands share.
+    if (SingleRowChrome()) return std::wstring();
     if (new_primary_ == 2) return pulse::l10n::Get(pulse::l10n::StringId::New);
     if (new_primary_ == 1 && new_last_text_) return pulse::l10n::Get(pulse::l10n::StringId::NewTextDocument);
     return pulse::l10n::Get(pulse::l10n::StringId::NewFolder);

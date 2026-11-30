@@ -6,7 +6,9 @@ name: Installer (fork)
 on:
   workflow_dispatch:
   push:
-    branches: [oh-my-pulse]
+    # oh-my-pulse is the shipping branch; feature branches build the same
+    # installer so a layout experiment can be looked at without merging.
+    branches: [oh-my-pulse, 'feature/**']
 
 permissions:
   contents: read

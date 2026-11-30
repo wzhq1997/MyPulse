@@ -1379,11 +1379,11 @@ void MainRenderer::DrawSettingsCore(const WindowViewModel& vm, const D2D1_RECT_F
                 }
             }
             static constexpr I kSidebarLabels[]={I::LayoutSegDocked,I::LayoutSegFloating,I::LayoutSegHidden};
-            static constexpr I kCommandLabels[]={I::LayoutSegFullCommands,I::LayoutSegInlineCommands,I::LayoutSegCollapsed};
+            static constexpr I kCommandLabels[]={I::LayoutSegFullCommands,I::LayoutSegInlineCommands,I::LayoutSegCollapsed,I::LayoutSegSingleRow};
             static constexpr I kAddressLabels[]={I::LayoutSegOwnRow,I::LayoutSegInTitle};
             static constexpr I kDensityLabels[]={I::LayoutSegCompact,I::LayoutSegStandard,I::LayoutSegRoomy};
             static constexpr I kViewLabels[]={I::UilViewDetails,I::UilViewIcons};
-            static constexpr int kValues[]={0,1,2};
+            static constexpr int kValues[]={0,1,2,3};
             const auto& seg=vm.settings_uil_seg;
             const auto& on=vm.settings_uil_toggle;
             using CI = command_icons::Icon;
@@ -1409,7 +1409,7 @@ void MainRenderer::DrawSettingsCore(const WindowViewModel& vm, const D2D1_RECT_F
                 dim_end(rows_dim);
             }
             segmented(lay.uil_seg_card[2],lay.uil_seg[2],kAddressLabels,kValues,seg[2],H::SettingsUiAddress,I::LayoutRowAddress,I::UilAddressDesc,2,UilG(UilIcon::Addr));
-            segmented(lay.uil_seg_card[1],lay.uil_seg[1],kCommandLabels,kValues,seg[1],H::SettingsUiCommands,I::LayoutRowCommands,I::UilCommandsDesc,3,UilG(UilIcon::Cmdbar));
+            segmented(lay.uil_seg_card[1],lay.uil_seg[1],kCommandLabels,kValues,seg[1],H::SettingsUiCommands,I::LayoutRowCommands,I::UilCommandsDesc,4,UilG(UilIcon::Cmdbar));
             const bool labels_dim=dim_begin(seg[1]!=0);
             segmented(lay.uil_labels_card,lay.uil_labels,kTextLabels,kValues,on[8] ? 0 : 1,H::SettingsUiLabels,I::UilToolbarLabels,I::UilToolbarLabelsDesc,2,UilG(CI::TextName));
             dim_end(labels_dim);

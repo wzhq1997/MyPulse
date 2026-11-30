@@ -446,7 +446,8 @@ void MainRenderer::DrawToolbar(const WindowViewModel& vm, const D2D1_RECT_F& rec
     if (searchOverlay || !plates) tm.nav.Reset();
     if (searchOverlay || !plates || (vm.address_editing && !vm.address_searching)) tm.crumbs.Reset();
     {
-        if (!searchOverlay) {
+        // 单行紧凑 has no address frame: the path row is the pane header's.
+        if (!searchOverlay && !SingleRowChrome()) {
             fluent::ControlState address_state{};
             address_state.focused = vm.address_editing && !vm.address_searching;
             address_state.hovered = !vm.address_editing && IsHovered(vm, HitTestResult::AddressBar);
@@ -490,7 +491,9 @@ void MainRenderer::DrawToolbar(const WindowViewModel& vm, const D2D1_RECT_F& rec
                          enabled ? ink : theme.text_disabled);
         }
     }
-    if (!searchOverlay) {
+    // 单行紧凑 draws the path in each pane's own header, so the toolbar keeps
+    // the navigation buttons and the search icon only.
+    if (!searchOverlay && !SingleRowChrome()) {
         // Breadcrumb address bar: segments clickable, empty area -> edit mode.
         D2D1_RECT_F addrRc = AddressBarRect(rect.right);
         // Frame precedes inline refresh/search buttons so it cannot paint over them.

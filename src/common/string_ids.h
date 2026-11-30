@@ -6206,6 +6206,7 @@
 #define IDS_LAYOUT_SEG_FULL_COMMANDS                                                     7548
 #define IDS_LAYOUT_SEG_INLINE_COMMANDS                                                   7549
 #define IDS_LAYOUT_SEG_COLLAPSED                                                         7550
+#define IDS_LAYOUT_SEG_SINGLE_ROW                                                        8067
 #define IDS_LAYOUT_SEG_OWN_ROW                                                           7551
 #define IDS_LAYOUT_SEG_IN_TITLE                                                          7552
 #define IDS_LAYOUT_SEG_COMPACT                                                           7553

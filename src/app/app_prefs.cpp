@@ -842,7 +842,7 @@ bool AppPrefs::FromJson(const std::wstring& json) {
     ui_sidebar_lite = pulse::json::ExtractBool(json, L"ui_sidebar_lite", false);
     ui_show_tabs = pulse::json::ExtractBool(json, L"ui_tabs", true);
     ui_address_in_title = pulse::json::ExtractBool(json, L"ui_address_in_title", false);
-    ui_command_mode = std::clamp(pulse::json::ExtractInt(json, L"ui_commands", 0), 0, 2);
+    ui_command_mode = std::clamp(pulse::json::ExtractInt(json, L"ui_commands", 0), 0, 3);
     ui_toolbar_labels = pulse::json::ExtractBool(json, L"ui_toolbar_labels", true);
     ui_status_bar = pulse::json::ExtractBool(json, L"ui_status_bar", true);
     ui_selection_float = pulse::json::ExtractBool(json, L"ui_selection_float", false);

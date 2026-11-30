@@ -710,6 +710,7 @@ constexpr ZhHantPhrase kZhHantPhrases[] = {
     {L"\u4e2a \u00b7", L"\u500b \u00b7"},
     {L"\u4e2a \u00b7 {g} \u7ec4", L"\u500b \u00b7 {g} \u7d44"},
     {L"\u4e2a\u4eba", L"\u500b\u4eba"},
+    {L"\u4e2a\u4eba\u5b9a\u5236", L"\u500b\u4eba\u5b9a\u88fd"},
     {L"\u4e2a\u4eba\u6587\u4ef6\u5939", L"\u500b\u4eba\u8cc7\u6599\u593e"},
     {L"\u4e2a\u5b57\u540e", L"\u500b\u5b57\u5f8c"},
     {L"\u4e2a\u6027\u5316", L"\u500b\u6027\u5316"},

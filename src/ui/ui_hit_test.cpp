@@ -1763,7 +1763,10 @@ HitTestResult MainRenderer::HitTest(const WindowViewModel& vm, const D2D1_RECT_F
                 out.region = sizeHits[i]; out.index = paneIndex; return out;
             }
         }
-        const bool split_hdr = !embedded_ && (vm.pane_slots.size() > 1 || vm.layout_controls.pane_names.size() > 1);
+        // 单行紧凑: even one pane's header is the path, so it needs the same
+        // crumb hit testing a split pane's header gets.
+        const bool split_hdr = !embedded_ && (SingleRowChrome() ||
+            vm.pane_slots.size() > 1 || vm.layout_controls.pane_names.size() > 1);
         const float hdr_title_right = PaneHeaderTitleRight(paneVm, paneRc);
         if (compositor_) {
             const D2D1_RECT_F badge_rc = split_hdr
@@ -1904,6 +1907,16 @@ HitTestResult MainRenderer::HitTest(const WindowViewModel& vm, const D2D1_RECT_F
                 }
                 if (hdr.stamp_rect.right > hdr.stamp_rect.left)
                     titleEnd = std::max(titleEnd, hdr.stamp_rect.right);
+                // 单行紧凑: the strip's empty end stands in for the address
+                // bar - a click edits the path, a right click opens the same
+                // menu the address bar had. Past the strip it stays pane blank.
+                if (SingleRowChrome() && x >= titleEnd && x < hdr.title_rect.right) {
+                    out.region = HitTestResult::AddressBar;
+                    out.pane_index = paneIndex;
+                    out.control_bounds = D2D1::RectF(titleEnd, hdr.title_rect.top,
+                                                     hdr.title_rect.right, hdr.title_rect.bottom);
+                    return out;
+                }
             } else {
                 const float textLeft = paneRect.left + 8.0f * scale_;
                 const float textRight = std::max(textLeft, detailsRc.left - 8.0f * scale_);

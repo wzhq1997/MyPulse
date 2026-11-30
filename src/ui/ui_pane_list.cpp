@@ -4377,7 +4377,9 @@ void MainRenderer::DrawSinglePane(const WindowViewModel& vm, const PaneViewModel
     const bool zoomed = vm.layout_controls.zoom_index >= 0;
     const auto zoomChip = PaneZoomChipRect(pane,bounds);
     const float textRight = std::max(textLeft, zoomed ? zoomChip.left-8*scale_ : PaneHeaderTitleRight(pane, bounds));
-    if (split) {
+    // 单行紧凑: a single pane's header is the path too - no address bar above
+    // names the folder any more, so the header takes over the whole job.
+    if (split || SingleRowChrome()) {
         if (!sizePopup) {
             const SplitPaneHeaderLayout hdr = LayoutSplitPaneHeader(
                 pane, bounds, textRight, pane_header_height_, focused || !multi_pane, scale_, compositor_);

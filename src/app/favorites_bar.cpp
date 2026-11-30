@@ -1006,4 +1006,11 @@ std::wstring FavoritesBarTooltip(const AppState& s, const ui::HitTestResult& hit
     }
     return text;
 }
+
+// 单行紧凑: the address bar's ★⌄ has no room on the one row, so More opens the
+// same dropdown. The ★⌄ handler above stays file-local; this is the exported
+// entry point (declared in app_commands.h).
+void ShowAddressFavoritesMenu(AppState& s, POINT screen) {
+    ShowFavoritesDropdown(s, screen);
+}
 } // namespace pulse

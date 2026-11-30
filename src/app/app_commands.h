@@ -160,6 +160,9 @@ void ShowToolbarViewMenu(AppState& s, ui::HitTestResult::Region region, POINT sc
 void ShowToolbarAppPinMenu(AppState& s, size_t app, POINT screen);
 std::vector<ui::FluentMenuItem> BuildToolbarMoreItems(AppState& s);
 void ShowToolbarMore(AppState& s);
+// 单行紧凑: opens the favorites dropdown (favorites_bar.cpp keeps the ★⌄ one
+// file-local, so this is the exported entry the More menu calls).
+void ShowAddressFavoritesMenu(AppState& s, POINT screen);
 // Toolbar selection chip, linked to the Pulse item menu: the first plain
 // built-in commands of the item menu as the user configured it (order and
 // visibility from Settings > Pulse menu), cached per selection.

@@ -151,6 +151,7 @@ public:
         bool show_tabs = true;          // title-bar tab strip
         bool address_in_title = false;  // nav / address / search in the title bar
         bool command_row = true;        // the toolbar's command row
+        bool single_row = false;        // 单行紧凑: one row, the path in each pane header
         bool inline_commands = false;   // no command row: New / Sort / More end the address row
         bool toolbar_labels = true;     // New / Sort / Filter / Group keep their text
         bool status_bar = true;
@@ -168,6 +169,7 @@ public:
         const UiChromeFlags f = embedded_ ? UiChromeFlags{} : flags;
         if (f == ui_chrome_) return;
         ui_chrome_ = f;
+        single_row_ = f.single_row;
         toolbar_height_ = ToolbarHeightDip() * scale_;
         status_height_ = StatusHeightDip() * scale_;
     }
@@ -175,11 +177,17 @@ public:
     // The address row sits in the title bar: vertical tabs, or 地址栏并入标题栏
     // while the tab strip is off (with tabs on it keeps its own row for now).
     bool TitleAddress() const {
+        // 单行紧凑 owns the row itself: there is no address row to move anywhere.
+        if (single_row_) return false;
         return vertical_tabs_ || (!embedded_ && ui_chrome_.address_in_title && !ui_chrome_.show_tabs);
     }
     // The horizontal tab strip is drawn / hit-tested in the title bar.
     bool TabStripShown() const { return !TitleAddress() && (ui_chrome_.show_tabs || embedded_); }
     bool CommandRowShown() const { return !embedded_ && ui_chrome_.command_row; }
+    // 单行紧凑: one toolbar row (navigation + commands + search icon); the
+    // breadcrumb lives in each pane's header. The single predicate every
+    // geometry, painter and hit test asks.
+    bool SingleRowChrome() const { return single_row_ && !embedded_; }
     bool SelectionChipFloats() const { return !embedded_ && !CommandRowShown() && ui_chrome_.selection_float; }
     // The floating selection chip (empty unless SelectionChipFloats and something is selected).
     ToolbarSelectionChip FloatingSelectionChip(float w, float h, int selected, int action_count) const;
@@ -202,7 +210,8 @@ public:
     }
     bool FavoritesBarShown() const { return favorites_bar_; }
     // The bar hidden, the address bar ends in ★⌄ (the favorites dropdown).
-    bool FavoritesButtonShown() const { return !favorites_bar_ && !embedded_; }
+    // 单行紧凑 has no address row to end with ★⌄: 收藏 lives in More.
+    bool FavoritesButtonShown() const { return !favorites_bar_ && !embedded_ && !single_row_; }
     D2D1_RECT_F AddressFavoritesRect(float window_width) const {
         const D2D1_RECT_F a = ToolbarLayoutAt(window_width, 0).address_text;
         return D2D1::RectF(a.right - 32 * scale_, a.top + 4 * scale_, a.right - 4 * scale_, a.bottom - 4 * scale_);
@@ -219,6 +228,9 @@ public:
     bool ToolbarCompact(float width) const { return !ui_chrome_.toolbar_labels || width - ToolbarLeft(width) < 600.0f * scale_; }
     float ToolbarHeightDip() const {
         // Address row (44, unless it moved into the title bar) + command row (44).
+        // 单行紧凑 has neither: the one row carries both.
+        if (single_row_ && !embedded_)
+            return 44.0f + (favorites_bar_ ? kFavoritesBarHeightDip : 0.0f);
         return (embedded_ ? NavigationHeightDip()
                           : (TitleAddress() ? 0.0f : 44.0f) + (ui_chrome_.command_row ? 44.0f : 0.0f)) +
                (favorites_bar_ ? kFavoritesBarHeightDip : 0.0f) +
@@ -878,7 +890,13 @@ public:
     D2D1_RECT_F ToolbarRect(float w) const;
     D2D1_RECT_F CommandToolbarRect(float w) const;
     D2D1_RECT_F AddressBarRect(float w) const;
-    D2D1_RECT_F AddressTextRect(float w) const { return ToolbarLayoutAt(w, 0).address_text; }
+    // 单行紧凑: the path row of the single pane's header, where the address
+    // bar used to be. The inline editor and the breadcrumb share it.
+    D2D1_RECT_F PaneBreadcrumbTextRect(float w) const;
+    D2D1_RECT_F AddressTextRect(float w) const {
+        if (SingleRowChrome()) return PaneBreadcrumbTextRect(w);
+        return ToolbarLayoutAt(w, 0).address_text;
+    }
     // The 别名 suggestion list under the path editor, and the row at (x, y) or -1.
     D2D1_RECT_F AddressSuggestionsRect(float w, size_t count) const;
     int AddressSuggestionAt(float w, size_t count, float x, float y) const;
@@ -1363,6 +1381,7 @@ private:
     float sidebar_width_ = 224.0f;
     float sidebar_width_dip_ = 224.0f;
     bool vertical_tabs_ = false;
+    bool single_row_ = false;   // 单行紧凑: ui_chrome_.single_row, read by every geometry
     UiChromeFlags ui_chrome_{};
     float search_min_dip_ = 0.0f;
     bool navigation_can_forward_ = false;

@@ -243,7 +243,8 @@ struct AppPrefs {
     bool ui_sidebar_lite = false;     // only quick access, starred, cloud and drives
     bool ui_show_tabs = true;         // off: the title shows the current tab and a tab list
     bool ui_address_in_title = false; // the address row moves into the title bar
-    int ui_command_mode = 0;          // 0 full command row, 1 a few commands in the address row, 2 none
+    int ui_command_mode = 0;          // 0 full command row, 1 a few commands in the address row,
+                                      // 2 none, 3 单行紧凑 (one row, the path in each pane header)
     bool ui_toolbar_labels = true;
     bool ui_status_bar = true;
     bool ui_selection_float = false;  // selection quick actions float at the bottom

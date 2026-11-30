@@ -6213,6 +6213,7 @@ LayoutSegHidden	IDS_LAYOUT_SEG_HIDDEN	7547	隐藏	Hidden	隱藏
 LayoutSegFullCommands	IDS_LAYOUT_SEG_FULL_COMMANDS	7548	完整命令栏	Full bar	完整命令列
 LayoutSegInlineCommands	IDS_LAYOUT_SEG_INLINE_COMMANDS	7549	并入地址栏	In address	併入網址列
 LayoutSegCollapsed	IDS_LAYOUT_SEG_COLLAPSED	7550	收起	Collapsed	收起
+LayoutSegSingleRow	IDS_LAYOUT_SEG_SINGLE_ROW	8067	个人定制	Custom	個人定製
 LayoutSegOwnRow	IDS_LAYOUT_SEG_OWN_ROW	7551	独立一行	Own row	獨立一行
 LayoutSegInTitle	IDS_LAYOUT_SEG_IN_TITLE	7552	并入标题栏	In title bar	併入標題列
 LayoutSegCompact	IDS_LAYOUT_SEG_COMPACT	7553	紧凑	Compact	緊湊

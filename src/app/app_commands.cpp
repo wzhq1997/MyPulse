@@ -4820,6 +4820,8 @@ void RunToolbarSelectionAction(AppState& s, int action) {
     else DispatchMenuCommand(s, cmd);
 }
 
+// 单行紧凑: the favorites dropdown, which the address bar's ★⌄ used to open.
+constexpr int kCmdMoreFavorites = -6200;
 std::vector<ui::FluentMenuItem> BuildToolbarMoreItems(AppState& s) {
     auto* tab=ActiveTab(s);
     if (!tab) return {};
@@ -4937,6 +4939,15 @@ std::vector<ui::FluentMenuItem> BuildToolbarMoreItems(AppState& s) {
     }
     // Everything fits: the button is just 自定义工具栏 (prototype #custBtn).
     if (items.empty()) return {};
+    // 单行紧凑: the address bar's ★⌄ (and with it the favorites dropdown) has
+    // no room on the one row, so 收藏 lives at the end of this menu.
+    if (s.appPrefs.ui_command_mode == 3) {
+        ui::FluentMenuItem favorites;
+        favorites.command = kCmdMoreFavorites;
+        favorites.text = l10n::Get(l10n::StringId::StarredItems);
+        favorites.glyph = L"\xE734";
+        items.push_back(std::move(favorites));
+    }
     items.back().separator_after=true;
     items.push_back(CustomizeToolbarItem());
     return items;
@@ -4958,6 +4969,10 @@ void ShowToolbarMore(AppState& s) {
     s.menu->SetDropdownRect({top.x, top.y, right.x, right.y});
     const int cmd=s.menu->TrackPopup(anchor,items);
     if (cmd == -6100) { ShowWindowManagementMenu(s, anchor); return; }
+    if (cmd == kCmdMoreFavorites) {
+        ShowAddressFavoritesMenu(s, anchor);
+        return;
+    }
     if (s.menu->DraggedCommand() > 0) {
         BeginToolbarMenuDrag(s, s.menu->DraggedCommand() - 1, s.menu->DragPoint());
         return;
@@ -6941,7 +6956,7 @@ ui::LayoutPanelState LayoutPanelStateOf(const AppState& s) {
     set(T::Extensions, p.show_file_extensions);
     using G = ui::LayoutPanelSegment;
     st.segments[static_cast<size_t>(G::Sidebar)] = std::clamp(p.ui_sidebar_mode, 0, 2);
-    st.segments[static_cast<size_t>(G::Commands)] = std::clamp(p.ui_command_mode, 0, 2);
+    st.segments[static_cast<size_t>(G::Commands)] = std::clamp(p.ui_command_mode, 0, 3);
     st.segments[static_cast<size_t>(G::Address)] = p.ui_address_in_title ? 1 : 0;
     st.segments[static_cast<size_t>(G::Density)] = app::DensityOfRowHeight(p.row_height);
     return st;
@@ -6987,7 +7002,7 @@ void SetLayoutSegment(AppState& s, ui::LayoutPanelSegment segment, int value) {
         p.ui_sidebar_mode = std::clamp(value, 0, 2);
         app::ForEachWindowSharingCore(s, [](AppState& window) { CloseSidebarPeek(window); });
         break;
-    case G::Commands: p.ui_command_mode = std::clamp(value, 0, 2); break;
+    case G::Commands: p.ui_command_mode = std::clamp(value, 0, 3); break;
     case G::Address: p.ui_address_in_title = value == 1; break;
     case G::Density:
         p.row_height = app::RowHeightOfDensity(value);
@@ -7166,7 +7181,7 @@ void ImportUiProfile(AppState& s) {
     p.tab_max_rows = std::clamp(J::ExtractInt(text, L"tab_max_rows", p.tab_max_rows), 2, 4);
     p.tab_overflow_list = J::ExtractBool(text, L"tab_overflow_list", p.tab_overflow_list);
     p.ui_address_in_title = J::ExtractBool(text, L"ui_address_in_title", p.ui_address_in_title);
-    p.ui_command_mode = std::clamp(J::ExtractInt(text, L"ui_commands", p.ui_command_mode), 0, 2);
+    p.ui_command_mode = std::clamp(J::ExtractInt(text, L"ui_commands", p.ui_command_mode), 0, 3);
     p.ui_toolbar_labels = J::ExtractBool(text, L"ui_toolbar_labels", p.ui_toolbar_labels);
     p.ui_selection_float = J::ExtractBool(text, L"ui_selection_float", p.ui_selection_float);
     p.ui_status_bar = J::ExtractBool(text, L"ui_status_bar", p.ui_status_bar);
