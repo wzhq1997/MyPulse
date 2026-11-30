@@ -1910,7 +1910,10 @@ HitTestResult MainRenderer::HitTest(const WindowViewModel& vm, const D2D1_RECT_F
                 // 单行紧凑: the strip's empty end stands in for the address
                 // bar - a click edits the path, a right click opens the same
                 // menu the address bar had. Past the strip it stays pane blank.
-                if (SingleRowChrome() && x >= titleEnd && x < hdr.title_rect.right) {
+                // Only the pane whose path the omnibar would edit answers this
+                // way: an unfocused split pane keeps its old blank behaviour.
+                if (SingleRowChrome() && (focused || vm.pane_slots.size() <= 1) &&
+                    x >= titleEnd && x < hdr.title_rect.right) {
                     out.region = HitTestResult::AddressBar;
                     out.pane_index = paneIndex;
                     out.control_bounds = D2D1::RectF(titleEnd, hdr.title_rect.top,

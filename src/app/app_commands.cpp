@@ -4938,10 +4938,13 @@ std::vector<ui::FluentMenuItem> BuildToolbarMoreItems(AppState& s) {
         items.push_back(std::move(row));
     }
     // Everything fits: the button is just 自定义工具栏 (prototype #custBtn).
-    if (items.empty()) return {};
+    // 单行紧凑 still needs a home for the favorites the address bar used to
+    // carry, so the menu exists even when nothing folded into it.
+    const bool single_row = s.appPrefs.ui_command_mode == 3;
+    if (items.empty() && !single_row) return {};
     // 单行紧凑: the address bar's ★⌄ (and with it the favorites dropdown) has
     // no room on the one row, so 收藏 lives at the end of this menu.
-    if (s.appPrefs.ui_command_mode == 3) {
+    if (single_row) {
         ui::FluentMenuItem favorites;
         favorites.command = kCmdMoreFavorites;
         favorites.text = l10n::Get(l10n::StringId::StarredItems);
