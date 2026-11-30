@@ -2730,6 +2730,33 @@ int wmain(int argc, wchar_t** argv) {
     parsed_prefs.recent_items_enabled = false;
     passed &= Report("older preferences keep recording recent items",
         parsed_prefs.FromJson(L"{}") && parsed_prefs.recent_items_enabled);
+    passed &= Report("folder cards are off by default", !prefs.folder_card_style);
+    settings_ui.ToggleUi(87);
+    passed &= Report("folder card switch turns on and persists",
+        prefs.folder_card_style && parsed_prefs.FromJson(prefs.ToJson()) && parsed_prefs.folder_card_style);
+    settings_ui.ToggleUi(87);
+    passed &= Report("folder card switch turns back off", !prefs.folder_card_style);
+    passed &= Report("folder card options start on, mixed",
+        prefs.folder_card_photos && prefs.folder_card_tags && prefs.folder_card_fan && prefs.folder_card_preset == 0);
+    settings_ui.ToggleUi(90);
+    passed &= Report("hover fan switch persists",
+        !prefs.folder_card_fan && parsed_prefs.FromJson(prefs.ToJson()) && !parsed_prefs.folder_card_fan);
+    settings_ui.ToggleUi(90);
+    settings_ui.FolderCardPreset(3);
+    passed &= Report("card cover choice persists",
+        prefs.folder_card_preset == 3 && parsed_prefs.FromJson(prefs.ToJson()) && parsed_prefs.folder_card_preset == 3);
+    settings_ui.FolderCardPreset(9);
+    passed &= Report("card cover ignores unknown choices", prefs.folder_card_preset == 3);
+    settings_ui.FolderCardPreset(0);
+    passed &= Report("card glass starts at standard", prefs.folder_card_glass == 55);
+    settings_ui.SliderValue(6, 30);
+    settings_ui.EndSlider();
+    passed &= Report("card glass persists",
+        prefs.folder_card_glass == 30 && parsed_prefs.FromJson(prefs.ToJson()) && parsed_prefs.folder_card_glass == 30);
+    settings_ui.SliderValue(6, 55);
+    parsed_prefs.folder_card_style = true;
+    passed &= Report("older preferences keep shell folder icons",
+        parsed_prefs.FromJson(L"{}") && !parsed_prefs.folder_card_style);
     passed &= Report("confirm before deleting setting has localized text",
         !pulse::l10n::Get(pulse::l10n::StringId::SettingsConfirmDelete).empty() &&
         !pulse::l10n::Get(pulse::l10n::StringId::SettingsConfirmDeleteDesc).empty() &&

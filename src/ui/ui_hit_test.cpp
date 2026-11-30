@@ -87,6 +87,7 @@ int MainRenderer::SettingsSliderValueAt(const WindowViewModel& vm, const D2D1_RE
     if (which >= 2 && which <= 4)
         return SettingsSliderValue(SettingsSlider(lay.accent_slider_cells[which - 2], scale_), x, which == 2 ? 360 : 100);
     if (which == 5) return SettingsSliderValue(SettingsSlider(lay.frame_look_row, scale_), x, kFrameTransparencyMax);
+    if (which == 6) return SettingsSliderValue(SettingsSlider(lay.folder_glass_row, scale_), x, 100);
     return which == 0
         ? SettingsSliderValue(SettingsSlider(lay.wallpaper_look_row, scale_), x, kPanelTransparencyMax)
         : SettingsSliderValue(SettingsSlider(lay.wallpaper_blur_row, scale_), x, kWallpaperBlurMax);
@@ -398,8 +399,18 @@ HitTestResult MainRenderer::HitTest(const WindowViewModel& vm, const D2D1_RECT_F
             }
             if(ContainsPt(lay.performance_row,x,y)) {r.region=HitTestResult::SettingsToggle;r.index=4;return r;}
             if(ContainsPt(lay.menu_acrylic_row,x,y)) {r.region=HitTestResult::SettingsToggle;r.index=36;return r;}
-            for(int list_row=0;list_row<7;++list_row)
-                if(ContainsPt(lay.list_style_row[list_row],x,y)) {r.region=HitTestResult::SettingsToggle;r.index=list_row<3 ? 17+list_row : (list_row==3 ? 22 : list_row==4 ? 33 : list_row==5 ? 34 : 80);return r;}
+            if(vm.settings_folder_card_style)
+                for(int i=0;i<8;++i) if(ContainsPt(lay.folder_look_tile[i],x,y)) {r.region=HitTestResult::SettingsFolderLook;r.index=i;return r;}
+            if(vm.settings_folder_card_style && lay.folder_glass_card.bottom>lay.folder_glass_card.top) {
+                const auto& cells=lay.folder_glass_row;
+                if(ContainsPt(D2D1::RectF(cells[0].left-12.0f*scale_,cells[0].top-8.0f*scale_,cells[2].right,cells[2].bottom+8.0f*scale_),x,y)) {
+                    r.region=HitTestResult::SettingsFolderGlass;
+                    r.index=SettingsSliderValue(SettingsSlider(lay.folder_glass_row,scale_),x,100);
+                    return r;
+                }
+            }
+            for(int list_row=0;list_row<11;++list_row)
+                if((list_row<8 || vm.settings_folder_card_style) && ContainsPt(lay.list_style_row[list_row],x,y)) {r.region=HitTestResult::SettingsToggle;r.index=list_row<3 ? 17+list_row : (list_row==3 ? 22 : list_row==4 ? 33 : list_row==5 ? 34 : list_row==6 ? 80 : list_row==7 ? 87 : 80+list_row);return r;}
             if(ContainsPt(lay.double_click_interval_choice,x,y)) {
                 r.region=HitTestResult::SettingsDropdown;r.index=13;return r;
             }

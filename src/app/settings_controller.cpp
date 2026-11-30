@@ -163,8 +163,13 @@ const wchar_t* SettingsController::PageName(int page) noexcept {
 
 void SettingsController::SelectPage(int page) noexcept {
     CancelGlobalSearchHotkeyCapture();
-    page_ = std::clamp(page, 0, ui::kSettingsPageUiLayout);
-    scroll_ = 0.0f;
+    // Each page comes back where it was left: closing settings (its button,
+    // Ctrl+,) or visiting another page no longer jumps back to the top.
+    const int next = std::clamp(page, 0, ui::kSettingsPageUiLayout);
+    constexpr int kPages = static_cast<int>(sizeof(page_scroll_) / sizeof(page_scroll_[0]));
+    if (page_ >= 0 && page_ < kPages) page_scroll_[page_] = scroll_;
+    if (next != page_) scroll_ = next < kPages ? page_scroll_[next] : 0.0f;
+    page_ = next;
     packs_checked_ = 0;  // re-read the packs when their page opens
 }
 
@@ -851,6 +856,12 @@ void SettingsController::RowHeight(int index) {
         SaveAndApply(SettingsEffect::RowHeight);
 }
 
+void SettingsController::FolderCardPreset(int index) {
+    if (index < 0 || index > 7 || prefs_->folder_card_preset == index) return;
+    prefs_->folder_card_preset = index;
+    SaveAndApply(SettingsEffect::ListStyle);
+}
+
 void SettingsController::FolderSort(int index) {
     static constexpr int values[] = {0, 1, 2};
     if (prefs_ && SelectValue(index, values, prefs_->folder_sort_mode))
@@ -1118,6 +1129,16 @@ bool SettingsController::SliderValue(int which, int value) {
             for (int level : {0, 10, 50, 100}) if (std::abs(value - level) <= 2) value = level;
         if (prefs_->frame_transparency == value) return false;
         prefs_->frame_transparency = value;
+        return true;
+    }
+    if (which == 6) {
+        // 卡片式文件夹 › 玻璃: live on the cards; snaps to 标准 (55) unless Shift is held.
+        if (!prefs_) return false;
+        value = std::clamp(value, 0, 100);
+        if (GetKeyState(VK_SHIFT) >= 0 && std::abs(value - 55) <= 2) value = 55;
+        if (prefs_->folder_card_glass == value) return false;
+        prefs_->folder_card_glass = value;
+        Apply(SettingsEffect::ListStyle);
         return true;
     }
     if (!prefs_ || which < 0 || which > 1) return false;
@@ -1457,6 +1478,18 @@ void SettingsController::ToggleUi(int index) {
         SaveAndApply(SettingsEffect::ListStyle);
     } else if (index == 34) {
         prefs_->list_thumbnail_badges = !prefs_->list_thumbnail_badges;
+        SaveAndApply(SettingsEffect::ListStyle);
+    } else if (index == 87) {
+        prefs_->folder_card_style = !prefs_->folder_card_style;
+        SaveAndApply(SettingsEffect::ListStyle);
+    } else if (index == 88) {
+        prefs_->folder_card_photos = !prefs_->folder_card_photos;
+        SaveAndApply(SettingsEffect::ListStyle);
+    } else if (index == 89) {
+        prefs_->folder_card_tags = !prefs_->folder_card_tags;
+        SaveAndApply(SettingsEffect::ListStyle);
+    } else if (index == 90) {
+        prefs_->folder_card_fan = !prefs_->folder_card_fan;
         SaveAndApply(SettingsEffect::ListStyle);
     } else if (index == 80) {
         prefs_->media_columns = !prefs_->media_columns;

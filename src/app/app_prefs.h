@@ -74,6 +74,12 @@ struct AppPrefs {
     bool list_selection_outline = false; // accent outline around selected items (#78)
     // Grid thumbnails: default-program badge, plus playing time on videos.
     bool list_thumbnail_badges = true;
+    bool folder_card_style = false;   // icon grids: folders as cards (cover picture or tint)
+    int folder_card_preset = 0;       // 卡片封面: 0 mix, 1..7 silver champagne violet crimson jade mist plum
+    bool folder_card_photos = true;   // a folder's first picture is its cover
+    bool folder_card_tags = true;     // tagged folders take their first tag's colour
+    bool folder_card_fan = true;      // pages fan out of a hovered card
+    int folder_card_glass = 55;       // 玻璃: how frosted the front flap is, 0 clear .. 100 frosted
     bool media_columns = true;          // 媒体文件夹使用专用列 (media_columns_ui.h)
     // 修改时间提示 (ui/mtime_hint.h): 0 off, 1 dots, 2 bars, 3 text only.
     int list_mtime_hint = 1;
@@ -221,6 +227,7 @@ struct AppPrefs {
     int preview_volume_percent = 100;
     bool preview_muted = false;
     bool preview_immersive = true;   // Quick Look photo viewer for pictures / videos
+    bool preview_filmstrip_collapsed = false;   // photo viewer: filmstrip folded to a handle (H)
     bool change_tracking_enabled = false;
     int change_tracking_days = 7;
     // system / zh-CN / en-US
