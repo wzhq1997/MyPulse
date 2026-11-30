@@ -476,13 +476,15 @@ ToolbarLayout MainRenderer::ToolbarLayoutAt(float w, float create_width, float f
         ToolbarRowGeometry geo;
         geo.row_offset = 6.0f;
         geo.indent = m.indent;
-        geo.right_reserve = m.right_reserve;
+        // 搜索框被隐藏时图标也不存在，右上角不预留位置 (否则会留下一个既看不见
+        // 又点得到的 32 DIP 空洞)。
+        geo.right_reserve = search_hidden_ ? 0.0f : m.right_reserve;
         auto out = MakeToolbarLayout(w, scale_, title_bar_height_, margin_, create_width, left, filter_expand,
                                      search_hidden_ ? -1.0f : search_min_dip_, group_width, sort_width,
                                      filter_width, pin_count_, selection_span, pins,
                                      navigation_can_forward_, geo);
         out.navigation = m.navigation;
-        out.search = m.search;
+        out.search = search_hidden_ ? D2D1_RECT_F{} : m.search;
         out.address = D2D1_RECT_F{};
         out.address_text = D2D1_RECT_F{};
         out.merged_search = true;   // the field is an icon until it opens

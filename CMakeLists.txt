@@ -2371,6 +2371,9 @@ if(PULSE_WITH_SELFTEST)
     target_sources(pulse PRIVATE src/bench/tag_color_command_test.cpp)
 endif()
 add_executable(pulse_view_layout_hit_test src/bench/view_layout_hit_test.cpp src/ui/view_layout.cpp)
+# 单行紧凑 (ui_command_mode 3): one row of navigation + commands + search icon.
+add_executable(pulse_single_row_chrome_test src/bench/single_row_chrome_test.cpp)
+target_link_libraries(pulse_single_row_chrome_test PRIVATE d2d1)
 add_executable(pulse_pane_marquee_layout_test src/bench/pane_marquee_layout_test.cpp
     src/app/pane_layout.cpp src/ui/view_layout.cpp)
 
