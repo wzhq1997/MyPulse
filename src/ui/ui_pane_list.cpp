@@ -4394,10 +4394,31 @@ void MainRenderer::DrawSinglePane(const WindowViewModel& vm, const PaneViewModel
             // The header is the path, not a title with a path appended: the
             // ancestors are clickable steps and the last one is the folder,
             // so the pane never names itself twice in one strip.
+            // 单行紧凑: this strip is the address bar now. The inline editor
+            // takes it over (a framed field in place of the crumbs) instead of
+            // floating a bare edit box over it, and it is recorded so the
+            // editor, its suggestion card and its hit region all land here -
+            // inside the pane's own column when the window is split.
+            const bool path_editing =
+                SingleRowChrome() && focused && vm.address_editing && !vm.address_searching;
+            if (SingleRowChrome() && focused) {
+                single_row_strip_ = D2D1::RectF(hdr.title_rect.left,
+                                                hdr.title_rect.top + 2.0f * scale_,
+                                                hdr.title_rect.right,
+                                                hdr.title_rect.bottom - 2.0f * scale_);
+                single_row_strip_valid_ = single_row_strip_.right > single_row_strip_.left;
+            }
             const auto crumbs = LayoutSplitPaneBreadcrumb(pane, hdr, scale_, strong_title, compositor_);
             const bool crumb_hot = focused &&
                 vm.hover_region == static_cast<int>(HitTestResult::PaneHeaderCrumb);
-            for (size_t ci = 0; ci < crumbs.size(); ++ci) {
+            if (path_editing) {
+                // The strip turned into an input: same frame the address bar
+                // drew, so the hosted edit inside it reads as one field.
+                fluent::ControlState state{};
+                state.focused = true;
+                painter_.DrawTextFieldFrame(single_row_strip_, state, /*hosted_edit=*/true);
+            }
+            for (size_t ci = 0; !path_editing && ci < crumbs.size(); ++ci) {
                 const auto& crumb = crumbs[ci];
                 if (crumb.text.empty() || crumb.rc.right <= crumb.rc.left) continue;
                 const bool hovered = crumb_hot && !crumb.current &&
@@ -4422,8 +4443,9 @@ void MainRenderer::DrawSinglePane(const WindowViewModel& vm, const PaneViewModel
                                     crumb.rc.left, crumb.rc.top,
                                     crumb.rc.right - crumb.rc.left, pane_header_height_);
             }
-            DrawSplitChangeStamp(compositor_, pane.title_change_badge, hdr.stamp_rect,
-                                 focus_t, pane_theme, accent_ink, scale_);
+            if (!path_editing)
+                DrawSplitChangeStamp(compositor_, pane.title_change_badge, hdr.stamp_rect,
+                                     focus_t, pane_theme, accent_ink, scale_);
         }
     } else {
         const auto titleBadge = ChangeTitleRect(bounds, textRight, pane_header_height_, pane.title_change_badge, scale_, compositor_, pane.header_text);

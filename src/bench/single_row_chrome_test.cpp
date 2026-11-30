@@ -173,6 +173,46 @@ int main() {
         Check(exact, "indent and right reserve match the navigation step and the 32+6 DIP icon slot");
     }
 
+    // 6. An open search field takes over the row's right end: it runs from the
+    //    commands' old left edge to the right margin, and every command, pin
+    //    and view button gives up its geometry - otherwise the field and the
+    //    icon row draw (and hit) on top of each other.
+    {
+        bool spans_right = true, same_band = true, cleared = true, nav_clear = true;
+        for (const Case& c : {Case{1.0f, 640.0f, 0.0f, true}, Case{1.0f, 1000.0f, 0.0f, true},
+                              Case{1.5f, 800.0f, 0.0f, true}, Case{1.0f, 1200.0f, 220.0f, true},
+                              Case{2.0f, 1000.0f, 0.0f, false}}) {
+            const float scale = c.scale, width = c.dip * c.scale, m = margin * scale;
+            for (const int pins : {0, 6}) {
+                ToolbarLayout l = RowOf(c, pins, SelectionChipSpan(scale, 0.0f, 2), nullptr);
+                const float row_left = l.create.left;
+                D2D1_RECT_F nav0 = l.navigation[0];
+                TakeOverSingleRowForSearch(l, width, m);
+                spans_right &= Near(l.search.left, row_left) && Near(l.search.right, width - m);
+                same_band &= Near(l.search.top, nav0.top) && Near(l.search.bottom, nav0.bottom);
+                cleared &= Empty(l.create) && Empty(l.overflow) && Empty(l.sort) &&
+                           Empty(l.filter) && Empty(l.group) && Empty(l.pin_label);
+                for (const auto& pin : l.pins) cleared &= Empty(pin);
+                for (const auto& command : l.commands) cleared &= Empty(command);
+                for (const auto& nav : l.navigation)
+                    if (!Empty(nav)) nav_clear &= !Overlaps(nav, l.search);
+            }
+        }
+        Check(spans_right, "an open search field runs from the command row's left edge to the right margin");
+        Check(same_band, "an open search field keeps the navigation buttons' 32-DIP band");
+        Check(cleared, "an open search field leaves no command, pin or view button behind");
+        Check(nav_clear, "an open search field never covers a navigation button");
+    }
+
+    // 7. A closed field is still the 32-DIP icon: the takeover is the only
+    //    thing that changes the row, and only while a search is open.
+    {
+        const Case c{1.0f, 1000.0f, 0.0f, true};
+        ToolbarLayout l = RowOf(c, 6, 0.0f, nullptr);
+        Check(!Empty(l.create) && Near(l.search.right - l.search.left, 32.0f),
+              "with the field closed the right end is the 32-DIP search icon and the commands stay");
+    }
+
     std::printf(g_failures ? "\n%d FAILURE(S)\n" : "\nall checks passed\n", g_failures);
     return g_failures ? 1 : 0;
 }

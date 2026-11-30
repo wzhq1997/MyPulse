@@ -1433,6 +1433,12 @@ private:
     static constexpr float kSidebarCollapseMs = 200.0f;
     mutable bool pane_close_visible_ = false;
     mutable bool pane_expand_visible_ = false;
+    // 单行紧凑: the focused pane's path strip, recorded while that pane's
+    // header is drawn. The address bar is gone, so the path editor and its
+    // suggestion card take this strip's place - and in a split they must stay
+    // inside their own pane's column, never cross the splitter.
+    D2D1_RECT_F single_row_strip_{};
+    bool single_row_strip_valid_ = false;
     float pane_header_height_ = 40.0f;
     float focused_banner_height_ = 0.0f;
     float column_header_height_ = 32.0f;

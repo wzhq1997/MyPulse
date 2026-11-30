@@ -45,4 +45,26 @@ inline SingleRowMetrics MakeSingleRowMetrics(float width, float left, float top,
     return out;
 }
 
+// An open search field takes the row's right end, from the last navigation
+// button to the right margin, and the command cluster steps aside for as long
+// as it is open. On one row there is nowhere else to put a 200+ DIP field:
+// drawing it over the commands (or under them) is what made the icons and the
+// input overlap, so the commands come back the moment the field closes.
+inline void TakeOverSingleRowForSearch(ToolbarLayout& row, float width, float margin) {
+    if (row.create.right <= row.create.left) return;   // no command row to give up
+    const D2D1_RECT_F field = D2D1::RectF(row.create.left, row.create.top,
+                                          width - margin, row.create.bottom);
+    if (field.right <= field.left) return;
+    row.search = field;
+    row.create = D2D1_RECT_F{};
+    row.sort = D2D1_RECT_F{};
+    row.filter = D2D1_RECT_F{};
+    row.group = D2D1_RECT_F{};
+    row.overflow = D2D1_RECT_F{};
+    row.commands.fill(D2D1_RECT_F{});
+    row.pins.fill(D2D1_RECT_F{});
+    row.pin_label = D2D1_RECT_F{};
+    row.pin_dividers = 0;
+}
+
 } // namespace pulse::ui

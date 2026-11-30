@@ -489,14 +489,10 @@ ToolbarLayout MainRenderer::ToolbarLayoutAt(float w, float create_width, float f
         out.address_text = D2D1_RECT_F{};
         out.merged_search = true;   // the field is an icon until it opens
         out.refresh_inside = true;
-        if (search_min_dip_ >= 500.0f && !search_hidden_) {
-            // An open field borrows the row from the first command to More.
-            const float field_left = out.create.right + 8.0f * scale_;
-            const float field_right = out.overflow.left - 8.0f * scale_;
-            if (field_right > field_left + 120.0f * scale_)
-                out.search = D2D1::RectF(field_left, title_bar_height_ + 4.0f * scale_,
-                                         field_right, title_bar_height_ + 40.0f * scale_);
-        }
+        // An open field takes over the right end of the row and the commands
+        // stand down: they cannot share one row with a 200+ DIP field.
+        if (search_min_dip_ >= 500.0f && !search_hidden_)
+            TakeOverSingleRowForSearch(out, w, margin_);
         if (!embedded_ && !TabStripShown()) {
             const float top = (title_bar_height_ - 32.0f * scale_) * 0.5f;
             const float x = std::max(title_brand_width_, 78.0f * scale_);
@@ -702,11 +698,17 @@ D2D1_RECT_F MainRenderer::CommandToolbarRect(float w) const {
 }
 
 D2D1_RECT_F MainRenderer::PaneBreadcrumbTextRect(float w) const {
-    // The single pane's header: clear of the folder icon and its gap on the
-    // left, clear of the view segment and More on the right.
+    // 单行紧凑: the focused pane's header draws the path, so the editor and
+    // its suggestions belong exactly on that strip - inside the pane's own
+    // column when split, clear of the folder icon and of the view controls.
+    if (SingleRowChrome() && single_row_strip_valid_ &&
+        single_row_strip_.right > single_row_strip_.left)
+        return single_row_strip_;
+    // Fallback (before the first pane is drawn): the single pane's header is
+    // the whole content width, 40 DIP tall, right below the one toolbar row.
     const float left = EffectiveSidebarWidth(w) + margin_ + 42.0f * scale_;
     const float right = w - margin_ - DetailsPanelWidth(w) - 220.0f * scale_;
-    const float top = title_bar_height_ + toolbar_height_;
+    const float top = title_bar_height_ + toolbar_height_ + margin_;
     return D2D1::RectF(left, top, std::max(left, right), top + pane_header_height_);
 }
 D2D1_RECT_F MainRenderer::AddressBarRect(float w) const {
