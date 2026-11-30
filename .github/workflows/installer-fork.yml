@@ -41,9 +41,20 @@ jobs:
 
       # build_installer /x64only: configure + build the packaged targets, then
       # scripts\pack_setup.bat writes dist\PulseSetup-<version>.exe.
+      #
+      # PULSE_RUST=OFF first: the runner ships cargo, so the default ON builds
+      # pulse_native.lib, whose std wants __imp_WaitOnAddress/WakeByAddress* from
+      # synchronization.lib - which the C++ link line does not carry, and
+      # LNK1120 kills pulse.exe. The seeded cache entry survives the second
+      # configure inside build_release.bat, so every caller keeps its C++ path.
       - name: Build installer
         shell: cmd
-        run: build_installer.bat /x64only
+        run: |
+          call scripts\vcvars.bat
+          if errorlevel 1 exit /b 1
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DPULSE_RUST=OFF
+          if errorlevel 1 exit /b 1
+          build_installer.bat /x64only
 
       - name: Report installer
         shell: pwsh
